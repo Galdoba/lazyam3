@@ -61,6 +61,10 @@ go run ./cmd/lazyam3 process --help  # Process command help
 ./scripts/full_test.sh               # Full gate: unit suite plus both live runs
 ```
 
+## Code Quality
+
+`crap4go ./...` — CRAP (Change Risk Anti-Pattern) report sorted worst first: identifies functions that are complex and under-tested. Run with a fresh coverage profile via `crap4go --test-command "go test ./... -count=1"`, and prefer filtering to individual packages (e.g. `crap4go internal/app/pipeline`) to keep the output focused.
+
 ## Architecture Overview
 
 ```
