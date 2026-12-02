@@ -24,3 +24,9 @@
 | [0020](0020-ingest-carries-stream-facts-it-does-not-validate.md) | Ingest Carries Stream Facts It Does Not Validate | accepted | 2026-11-18 | domain |
 | [0021](0021-metadata-carries-product-facts-it-does-not-classify.md) | Metadata Carries Product Facts It Does Not Classify | accepted | 2026-11-18 | domain |
 | [0022](0022-a-failed-measurement-is-a-recorded-fact-not-a-unit-failure.md) | A Failed Measurement Is A Recorded Fact, Not A Unit Failure | accepted | 2026-12-01 | cross-package |
+| [0023](0023-a-scenario-carries-only-its-own-parts.md) | A Scenario Carries Only Its Own Parts | accepted | 2026-12-03 | testing |
+| [0024](0024-condition-based-completion-and-the-watchdog-as-ceiling.md) | Condition-Based Completion, With The Watchdog As A Ceiling | accepted | 2026-12-03 | testing |
+| [0025](0025-a-claim-is-taken-atomically-because-a-move-cannot-decide-a-winner.md) | A Claim Is Taken Atomically, Because A Move Cannot Decide A Winner | accepted | 2026-12-03 | testing |
+| [0026](0026-the-emulator-is-the-render-hook-not-a-faked-executor.md) | The Emulator Is The Render Hook, Not A Faked Executor | accepted | 2026-12-03 | testing |
+| [0027](0027-committed-fixtures-carry-facts-generated-files-carry-conditions.md) | Committed Fixtures Carry Facts, Generated Files Carry Conditions | accepted | 2026-12-03 | testing |
+| [0028](0028-a-shared-fixed-ground-needs-an-atomic-lock-and-a-put-down-on-every-exit.md) | A Shared Fixed Ground Needs An Atomic Lock And A Put-Down On Every Exit | accepted | 2026-12-03 | testing |

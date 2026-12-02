@@ -13,97 +13,9 @@ Work is tracked as OpenSpec changes. Run `openspec list --json` for active chang
 ## Live Test
 
 `scripts/harness.sh` — the single entry point for live testing: one ground, one build,
-one continuous process, and every scenario discovered by naming convention
-(`scripts/scenarios/<name>.gen.sh`, optional `<name>.program.sh`, `<name>.check.sh`).
+one continuous process, and every scenario discovered by naming convention.
 A scenario carries only its own parts, so adding one edits nothing shared.
-- Prepares the test ground through `scripts/test_ground.sh`, then builds the program
-  exactly once for the whole run
-- Runs every generator, starts one continuous `process` loop with the claim loop as the
-  executor, and stops the process by signal only after every scenario's condition is met
-- Consumes the completion signals with a final pass, then asserts that two trailing
-  passes change nothing in the ground listing or the stores
-- Asserts the global invariants for the whole ground: one archive entry per executed
-  script, every executed script lands in the archive as its own file, and the
-  notification directory stays empty
-- Prints each checker's trail for its own units and ends with the file listing of the
-  ground
-- The ground is fixed, so a run lock refuses a second concurrent run, and the lock
-  survives the ground wipe
-- Every exit path puts the ground down: the process and the claim loop are reaped when the
-  run ends, including a run that ends on an unmet condition, because a run that leaves a
-  live process behind keeps working against the ground the next run plants into
-
 Run before/after any pipeline change to verify end-to-end behavior.
-
-A scenario is its own parts: `pool` plants the `testdata/synthetic/` pool and its
-in-run program mutates the catalog after its wait condition so a later pass of the same
-process reloads it; `interlace` plants the 1920x1080 field-interlaced unit and a
-1920x1080 control the classifier cannot decide, so a measured zero stays apart from
-nothing measured; `error` plants a file whose header is readable and whose media data
-is not, so the render fails on its own and the error store is filled by genuine decoder
-output rather than by a planted string. Each checker asserts only the units its own
-generator planted, so units belonging to another scenario do not change what it expects,
-and a checker names the record it could not find instead of exiting quietly without a
-message.
-Run `interlace` for anything that touches the measurement, the filter decision, or the
-record, and `error` for anything that touches error reporting or storage.
-
-`scripts/lib.sh` — the primitives a scenario uses: `plant`, `mutate`, `wait_for`,
-`start`/`stop`, `fail`, the run lock, the measurement helpers, and the quiet-pass and
-global invariant assertions. `wait_for` matches a file, a store line, or a log line, and its
-watchdog is a ceiling that names a condition that never became true rather than the
-mechanism that ends the run, so no scenario uses a fixed sleep. `mutate` rewrites a
-file and moves its modification time, which is what the reload looks for on the next
-pass, and a reload only happens inside the continuous loop. `scripts/test_lib.sh`
-checks these primitives, the watchdog, and the run lock without a pipeline run,
-against its own ground.
-
-`scripts/emulator/ffmpeg.sh` — the render-binary hook the pinned config points at, which
-is also the analysis binary the program calls. It calls the real ffmpeg, and on a
-failing render it writes the error log beside the input path and exits zero, so the
-script's post-render chain survives. It writes that sidecar only for a run the claim
-loop announced through `HARNESS_HANDLER`, so a plain measurement pass never leaves a
-sidecar inside a source directory the pass must commit.
-
-`scripts/emulator/claim.sh` — the claim loop. It reads each `.processing` payload, takes
-the claim for the script the payload names with an atomic `mkdir`, moves the script into
-it, and executes from the claim, so a payload that does not parse is skipped and retried
-on the next scan, and a claim already taken is skipped rather than run twice; it exits
-once the process is stopped with nothing pending. A move cannot decide the winner,
-because `mv -n` reports success without moving anything when the name already exists.
-`scripts/test_emulator.sh` checks the wrapper's failure contract, that payload gate, and
-the winner decision without a pipeline run, against its own ground.
-
-`config/test.toml` — the pinned configuration. Every executor path sits inside the test
-ground and the render hook points at the wrapper, so a run leaves nothing outside the
-ground. The ground path is read from this config, and `TEST_GROUND` overrides it for a
-test that runs against its own ground.
-
-`scripts/gen_interlaced_fixture.sh` — builds the interlaced source of the pool at
-1920x1080 from a moving lavfi test pattern through ffmpeg's `interlace` filter, so
-every frame is built from two different moments. Fixed rate and encoder settings
-keep the measured share stable, so the harness can assert on it. It skips when
-the analysis binary is missing and leaves an existing fixture in place.
-
-
-The interlace checker re-measures both renders so the filter's effect on the picture is
-visible, compares the combed frame against the deinterlaced frame, and asserts that a
-degraded outcome is logged at warning level rather than error level. The error checker
-asserts that the error store entry carries the render's own output, that the target
-holds the error copy and the ready marker, that the sidecar and the done marker are gone
-after commit while the in-progress error log remains, and that the source reached the
-done directory.
-
-`scripts/test_ground.sh` — the ground step the harness calls. It prepares the ground by
-checking that every executor path (`buffer`, `in_progress`, `done`,
-`notifications`, `archive`, `target`) is a directory, creating any that is missing,
-and then wiping the files and the leftover directories under `incoming` and `visual`, which
-keeps the run lock and the executor directories themselves, so every run starts from the
-same shape. lazyam3 never creates the executor
-directories, so the ground must already hold them: a generated script ends by moving
-itself into `archive`, and against a ground where that path is a regular file the move
-fails loudly instead of quietly overwriting one entry that every run shares. The harness
-asserts that every script it executed lands as its own file inside the archive.
 
 The harness and the emulator test report SKIP and exit 0 when the analysis binary is
 missing, since startup requires it; `full_test.sh` reports such a step as skipped rather
@@ -151,19 +63,6 @@ go run ./cmd/lazyam3 process --help  # Process command help
 ## Code Quality
 
 `crap4go ./...` — CRAP (Change Risk Anti-Pattern) report sorted worst first: identifies functions that are complex and under-tested. Run with a fresh coverage profile via `crap4go --test-command "go test ./... -count=1"`, and prefer filtering to individual packages (e.g. `crap4go internal/app/pipeline`) to keep the output focused.
-
-## Architecture Overview
-
-```
-presentation (cmd/, infra/commands/)  ← CLI wiring, flags, output
-    ↓
-application (internal/app/)   ← Pipeline orchestrator, use cases, AppModules
-    ↓
-domain (internal/domain/*)    ← Pure logic, zero external deps
-    ↑
-infrastructure (internal/infra/*)  ← Concrete implementations of ports
-platform (internal/platform/*)     ← Stateless services (no domain deps)
-```
 
 ## External Dependencies
 
