@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Full test gate: compile, vet, unit suite, lint, then the live pipeline runs.
-# Each step keeps its own log, so a failure can be read without re-running.
-# A live run that prints SKIP exits 0, and is reported as skipped rather than
-# passed, so a machine missing a tool is not recorded as a clean run.
-# The live runs print the trail for the interlaced file, so the gate is read with
-# the eye, and they are ordered so the main pool pass runs last: the test ground
-# then still holds the interlaced source, its script, its render, its two frames,
-# and its record. Each live run prepares the ground itself, including every
-# executor directory, through scripts/test_ground.sh.
+# Full test gate: compile, vet, unit suite, lint, the emulator behaviors on their
+# own, then one harness run. Each step keeps its own log, so a failure can be read
+# without re-running. A step that prints SKIP exits 0 and is reported as skipped
+# rather than passed, so a machine missing a tool is not recorded as a clean run.
+# The harness run is echoed whole, because what it prints is the trail of each
+# scenario, and it runs last: the test ground then still holds every unit's
+# source, script, render, frames, and record.
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LOG_DIR="$(mktemp -d /tmp/lazyam3-full-test.XXXXXX)"
@@ -36,7 +34,7 @@ step() {
   fi
 }
 
-# A live run is echoed whole, because what it prints is the trail of one file.
+# A harness run is echoed whole, because what it prints is the trail of a scenario.
 live_step() {
   local name="$1"
   shift
@@ -64,10 +62,9 @@ step go-build go build ./...
 step go-vet go vet ./...
 step go-test go test -race -cover ./...
 step lint golangci-lint run ./...
-live_step interlace-fixture "$REPO_ROOT/scripts/gen_interlaced_fixture.sh"
-live_step live-test-executor "$REPO_ROOT/scripts/live_test_2.sh"
-live_step live-test-interlace "$REPO_ROOT/scripts/live_test_interlace.sh"
-live_step live-test "$REPO_ROOT/scripts/live_test.sh"
+live_step lib-primitives-test "$REPO_ROOT/scripts/test_lib.sh"
+live_step emulator-test "$REPO_ROOT/scripts/test_emulator.sh"
+live_step live-test-harness "$REPO_ROOT/scripts/harness.sh"
 
 echo ""
 echo "=== full test summary ==="

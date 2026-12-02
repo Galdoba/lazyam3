@@ -1,0 +1,44 @@
+# lazyam3 — pinned test configuration for the live-test harness.
+#
+# A copy of the working configuration with two things pointed at the harness:
+# the render-binary hook is the emulator wrapper, so a failing render produces a
+# genuine error log, and every executor path sits inside the fixed test ground,
+# so a run leaves nothing outside it. The ground is fixed because a run's trail
+# is read with the eye, so these paths are pinned rather than discovered.
+
+[paths]
+  [paths.generator]
+    input_directory = "/home/galdoba/workspace/lazyam3/incoming"
+    output_directory = "/home/galdoba/workspace/lazyam3/buffer"
+    metadata_path = "/home/galdoba/workspace/lazyam3/metadata.json"
+    ffprobe_binary = "ffprobe"
+  [paths.executor]
+    buffer = "/home/galdoba/workspace/lazyam3/buffer"
+    in_progress = "/home/galdoba/workspace/lazyam3/in_progress"
+    done = "/home/galdoba/workspace/lazyam3/done"
+    notifications = "/home/galdoba/workspace/lazyam3/notifications"
+    archive = "/home/galdoba/workspace/lazyam3/archive"
+    target = "/home/galdoba/workspace/lazyam3/target"
+
+[storage]
+  path = "/home/galdoba/workspace/lazyam3/buffer/history.jsonl"
+  error_store_path = "/home/galdoba/workspace/lazyam3/buffer/errors.jsonl"
+  status_path = "/home/galdoba/workspace/lazyam3/buffer/status.json"
+
+[script_generation]
+  ffmpeg_binary = "/home/galdoba/go/src/github.com/Galdoba/lazyam3/scripts/emulator/ffmpeg.sh"
+  interlace_score_threshold = 50.0
+  interlace_scan_timeout = 300
+
+  [script_generation.hardsub]
+    tag = "Forsirovannye"
+
+[logger]
+  level = "info"
+  path = "/home/galdoba/workspace/lazyam3/lazyam3.log"
+  terminal = false
+  format = "text"
+  color = false
+
+[pipeline]
+  dormancy_period = 1
