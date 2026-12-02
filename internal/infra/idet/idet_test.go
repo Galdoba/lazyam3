@@ -375,7 +375,7 @@ func TestAnalyze_LongRunStatusNonDecreasing(t *testing.T) {
 
 // Nothing is written when no writer is given.
 func TestAnalyze_StatusNothingWithoutWriter(t *testing.T) {
-	if strings.Join((&Detector{}).buildArgs("x"), " ") != "-hide_banner -loglevel info -nostats -i x -vf idet=intl_thres=1.04:prog_thres=1.5 -an -f null -" {
+	if strings.Join((&Detector{}).buildArgs("x"), " ") != "-hide_banner -loglevel info -nostats -i x -t 120 -vf idet=intl_thres=1.04:prog_thres=1.5 -an -f null -" {
 		t.Errorf("expected no stats output without a writer, got %v", (&Detector{}).buildArgs("x"))
 	}
 }
@@ -405,32 +405,4 @@ type failingWriter struct {
 func (f *failingWriter) Write([]byte) (int, error) {
 	f.writes++
 	return 0, errors.New("write failed")
-}
-
-// The measurement is read back from the recorded output on disk, and a failure
-// names that file so the run can be inspected after it is over.
-func TestCollectRecord_ReadsFromDiskAndNamesTheRecord(t *testing.T) {
-	dir := t.TempDir()
-	name := filepath.Join(dir, "record.log")
-	if err := os.WriteFile(name, []byte("frame= 10 stats\nMulti frame detection: TFF: 15 BFF: 0 Progressive: 10 Undetermined: 10\n"), 0o644); err != nil {
-		t.Fatalf("write record: %v", err)
-	}
-
-	out, err := (&Detector{}).collectRecord(name)
-	if err != nil {
-		t.Fatalf("collectRecord: %v", err)
-	}
-	if out.lines == 0 || out.record != name {
-		t.Errorf("expected the record to be read from disk and named, got %+v", out)
-	}
-
-	_, err = out.result("file.mkv")
-	if err != nil {
-		t.Fatalf("result: %v", err)
-	}
-
-	failed := &runOutput{record: name}
-	if !strings.Contains(failed.noteSuffix(), name) {
-		t.Errorf("expected the failure to name the record file, got %v", failed.noteSuffix())
-	}
 }

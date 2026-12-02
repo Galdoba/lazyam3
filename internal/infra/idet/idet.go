@@ -26,7 +26,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"os/exec"
 	"regexp"
 	"strconv"
@@ -45,6 +44,9 @@ const (
 	InterlaceThreshold   = 1.04
 	ProgressiveThreshold = 1.5
 	ConfidenceShare      = 0.5
+	// ScanSeconds caps how much of a file a pass reads, so a long file is
+	// measured from its first sample rather than decoded in full.
+	ScanSeconds = 120
 )
 
 // maxNotes bounds the tool output kept for a failure message. Progress lines are
@@ -86,28 +88,20 @@ func (d *Detector) Analyze(ctx context.Context, path string) (ingest.Interlace, 
 		defer cancel()
 	}
 
-	record, err := os.CreateTemp("", "idet-*.log")
-	if err != nil {
-		return ingest.Interlace{}, fmt.Errorf("open scan record: %w", err)
-	}
-	fmt.Println("idet: record file:", record.Name())
-
-	// One writer for everything the tool writes, so a report cannot land on a
-	// stream the caller never reads.
 	cmd := exec.CommandContext(ctx, ffmpeg, d.buildArgs(path)...)
-	cmd.Stdout = record
-	cmd.Stderr = record
+	cmd.Stdout = io.Discard
 
-	runErr := cmd.Run()
-	if cerr := record.Close(); cerr != nil {
-		return ingest.Interlace{}, fmt.Errorf("close scan record %s: %w", record.Name(), cerr)
-	}
-
-	out, err := d.collectRecord(record.Name())
+	stderr, err := cmd.StderrPipe()
 	if err != nil {
 		return ingest.Interlace{}, err
 	}
+	if err := cmd.Start(); err != nil {
+		return ingest.Interlace{}, err
+	}
 
+	out := d.collect(stderr)
+
+	runErr := cmd.Wait()
 	if runErr != nil {
 		if ctx.Err() != nil {
 			return ingest.Interlace{}, fmt.Errorf("ffmpeg cancelled: %w", ctx.Err())
@@ -121,24 +115,6 @@ func (d *Detector) Analyze(ctx context.Context, path string) (ingest.Interlace, 
 	return out.result(path)
 }
 
-// collectRecord reads the recorded output back from disk, which is the source
-// the measurement is built from.
-func (d *Detector) collectRecord(name string) (*runOutput, error) {
-	f, err := os.Open(name)
-	if err != nil {
-		return nil, fmt.Errorf("read scan record: %w", err)
-	}
-	defer func() { _ = f.Close() }()
-
-	out := d.collect(f)
-	out.record = name
-	fmt.Printf("idet: read %d lines, report=%v counts=%v\n", out.lines, out.sawReport, out.counts)
-	if out.scanErr != nil {
-		fmt.Println("idet: scan error:", out.scanErr)
-	}
-	return out, nil
-}
-
 // collect reads ffmpeg output on the caller's own call: progress lines become
 // status, report lines are parsed, anything else is kept for the failure
 // message. No queue, so no update can be dropped.
@@ -150,8 +126,6 @@ func (d *Detector) collect(r io.Reader) *runOutput {
 
 	for scanner.Scan() {
 		line := scanner.Text()
-		out.lines++
-		fmt.Printf("idet: line %d: %q\n", out.lines, line)
 
 		if c, matched, err := parseReportLine(line); matched {
 			if err != nil {
@@ -192,8 +166,6 @@ func (d *Detector) collect(r io.Reader) *runOutput {
 
 // runOutput is what one pass over ffmpeg output produced.
 type runOutput struct {
-	record    string
-	lines     int
 	counts    counts
 	sawReport bool
 	parseErr  error
@@ -229,9 +201,9 @@ func (o *runOutput) result(path string) (ingest.Interlace, error) {
 func (o *runOutput) noteSuffix() string {
 	msg := strings.TrimSpace(o.notes.String())
 	if msg == "" {
-		return fmt.Sprintf("\nnothing recorded in %s", o.record)
+		return ""
 	}
-	return fmt.Sprintf("\nffmpeg output recorded in %s:\n%s", o.record, msg)
+	return "\nffmpeg output:\n" + msg
 }
 
 // counts holds one idet report line.
@@ -319,7 +291,7 @@ func (d *Detector) buildArgs(path string) []string {
 	if d.Status == nil {
 		args = append(args, "-nostats")
 	}
-	return append(args, "-i", path, "-vf", d.filterString(), "-an", "-f", "null", "-")
+	return append(args, "-i", path, "-t", strconv.Itoa(ScanSeconds), "-vf", d.filterString(), "-an", "-f", "null", "-")
 }
 
 // filterString builds the idet filter argument. Full precision is kept because
