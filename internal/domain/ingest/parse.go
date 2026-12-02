@@ -30,8 +30,7 @@ type StreamJSON struct {
 
 // StreamTags represents language and other metadata tags.
 type StreamTags struct {
-	Language   string `json:"language"`
-	FieldOrder string `json:"field_order"`
+	Language string `json:"language"`
 }
 
 // Disp represents ffprobe disposition flags.
@@ -93,7 +92,6 @@ func applyVideoFields(s StreamJSON, dst *Stream) {
 	dst.Height = s.Height
 	dst.PixelFormat = s.PixFmt
 	dst.FrameRate = parseRational(s.RFrameRate)
-	dst.Interlaced = detectInterlaced(s)
 }
 
 // applyAudioFields populates audio-specific fields on the stream.
@@ -154,11 +152,4 @@ func parseBitRate(s string) int64 {
 	var v float64
 	fmt.Sscanf(s, "%f", &v) //nolint:errcheck // best-effort
 	return int64(v)
-}
-
-func detectInterlaced(s StreamJSON) bool {
-	if s.Tags.FieldOrder != "" {
-		return s.Tags.FieldOrder != "progressive"
-	}
-	return false
 }

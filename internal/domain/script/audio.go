@@ -74,20 +74,12 @@ func buildOutputFilesPredictions(predictions []callname.PredictedOutput) string 
 	return strings.Join(lines, "\n")
 }
 
-// buildVideoFilter returns the yadif filter string if the video is interlaced, empty otherwise.
-func buildVideoFilter(interlaced bool) string {
-	if interlaced {
+// buildVideoFilter renders the filter string for the decided interlace pass.
+// The mode is forced so the filter deinterlaces every frame rather than only
+// the frames the player already flagged as interlaced.
+func buildVideoFilter(decision bool) string {
+	if decision {
 		return "yadif,"
 	}
 	return ""
-}
-
-// getInterlaced returns true if any video stream is interlaced.
-func getInterlaced(streams []ingest.Stream) bool {
-	for _, s := range streams {
-		if s.Kind == ingest.StreamKindVideo && s.Interlaced {
-			return true
-		}
-	}
-	return false
 }

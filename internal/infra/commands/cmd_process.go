@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os/exec"
 	"time"
 
 	"github.com/urfave/cli/v3"
@@ -11,6 +12,7 @@ import (
 	"github.com/Galdoba/lazyam3/internal/app"
 	"github.com/Galdoba/lazyam3/internal/app/ingest"
 	"github.com/Galdoba/lazyam3/internal/app/pipeline"
+	"github.com/Galdoba/lazyam3/internal/infra/idet"
 	"github.com/Galdoba/lazyam3/internal/infra/metadata"
 	scriptinfra "github.com/Galdoba/lazyam3/internal/infra/script"
 	"github.com/Galdoba/lazyam3/internal/platform"
@@ -70,6 +72,13 @@ func cmdProcessAction(modules *app.AppModules) cli.ActionFunc {
 		logger := modules.Logger.Group("command")
 		logger.Info("create pipeline")
 
+		ffmpegBinary := nonEmpty(cfg.ScriptGeneration.FfmpegBinary, "ffmpeg")
+		analysisBinaryPath, err := analysisBinary(ffmpegBinary)
+		if err != nil {
+			logger.Error("analysis binary not found", "binary", ffmpegBinary)
+			return err
+		}
+
 		sourceDir := nonEmpty(c.String(pathIn), cfg.Paths.GeneratorInput())
 		if sourceDir == "" {
 			logger.Error("source directory required (flag or config field)")
@@ -117,24 +126,27 @@ func cmdProcessAction(modules *app.AppModules) cli.ActionFunc {
 		p := pipeline.NewPipeline(pipeline.Options{
 			Logger: modules.Logger.Group("pipeline"),
 			Status: platform.NewStatusWriter(),
-			Ingest: ingest.New(ffprobeBinary,
-				modules.Logger.Group("ingest")),
+			Ingest: ingest.New(ffprobeBinary, &idet.Detector{
+				FFmpegPath: analysisBinaryPath,
+				Timeout:    scanTimeout(cfg.ScriptGeneration.InterlaceScanTimeout),
+			}, modules.Logger.Group("ingest")),
 			Metadata: mdRepo,
 			Renderer: scriptinfra.New(
 				scriptinfra.WithLogger(modules.Logger.Group("renderer"))),
-			Events:         events,
-			Store:          store,
-			ErrorStore:     errorStore,
-			SourceDir:      sourceDir,
-			Destination:    destination,
-			DryRun:         false,
-			HardsubTag:     cfg.ScriptGeneration.Hardsub.Tag,
-			Harsub:         pipeline.HardsubRulesToDomain(cfg.ScriptGeneration.Hardsub),
-			FfmpegBinary:   nonEmpty(cfg.ScriptGeneration.FfmpegBinary, "ffmpeg"),
-			ExecutorPaths:  cfg.Paths.Executor,
-			DormancyPeriod: dormancy,
-			PathBuilder:    platform.NewPathBuilder(destination),
-			CFG:            cfg,
+			Events:                  events,
+			Store:                   store,
+			ErrorStore:              errorStore,
+			SourceDir:               sourceDir,
+			Destination:             destination,
+			DryRun:                  false,
+			HardsubTag:              cfg.ScriptGeneration.Hardsub.Tag,
+			Harsub:                  pipeline.HardsubRulesToDomain(cfg.ScriptGeneration.Hardsub),
+			FfmpegBinary:            ffmpegBinary,
+			InterlaceScoreThreshold: cfg.ScriptGeneration.InterlaceScoreThreshold,
+			ExecutorPaths:           cfg.Paths.Executor,
+			DormancyPeriod:          dormancy,
+			PathBuilder:             platform.NewPathBuilder(destination),
+			CFG:                     cfg,
 		})
 
 		// TODO: start event consumer goroutine (analytics, TUI, etc.)
@@ -171,6 +183,23 @@ func cmdProcessAction(modules *app.AppModules) cli.ActionFunc {
 		}
 		return nil
 	}
+}
+
+// analysisBinary resolves the binary the idet pass runs, so a systemic
+// misconfiguration is reported once at startup instead of once per file.
+func analysisBinary(binary string) (string, error) {
+	resolved, err := exec.LookPath(binary)
+	if err != nil {
+		return "", fmt.Errorf("could not find analysis binary %q: %w", binary, err)
+	}
+	return resolved, nil
+}
+
+func scanTimeout(seconds int) time.Duration {
+	if seconds <= 0 {
+		return idet.DefaultTimeout
+	}
+	return time.Duration(seconds) * time.Second
 }
 
 func nonEmpty(str ...string) string {

@@ -52,8 +52,10 @@ type Config struct {
 
 // ScriptGeneration holds all script-generation settings.
 type ScriptGeneration struct {
-	Hardsub      HardsubRules `toml:"hardsub"`
-	FfmpegBinary string       `toml:"ffmpeg_binary,omitempty"`
+	Hardsub                 HardsubRules `toml:"hardsub"`
+	FfmpegBinary            string       `toml:"ffmpeg_binary,omitempty"`
+	InterlaceScoreThreshold float64      `toml:"interlace_score_threshold"` // percent of decided frames that fires the deinterlace filter
+	InterlaceScanTimeout    int          `toml:"interlace_scan_timeout"`    // seconds one analysis pass may run
 }
 
 // Harsub holds hardsub classification rules and burn-in parameters.
@@ -199,7 +201,9 @@ func defaultCFG() Config {
 				MarginV:         20,
 				Encoding:        1,
 			},
-			FfmpegBinary: "ffmpeg",
+			FfmpegBinary:            "ffmpeg",
+			InterlaceScoreThreshold: 50.0,
+			InterlaceScanTimeout:    300,
 		},
 		Pipeline: PipelineConfig{
 			DormancyPeriod: 0,

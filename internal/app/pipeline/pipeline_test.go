@@ -26,7 +26,7 @@ type fakeOrganizer struct {
 	errs  map[string]error
 }
 
-func (f *fakeOrganizer) Ingest(dir string) (ingest.MediaUnit, error) {
+func (f *fakeOrganizer) Ingest(_ context.Context, dir string) (ingest.MediaUnit, error) {
 	if err, ok := f.errs[dir]; ok {
 		return ingest.MediaUnit{}, err
 	}
@@ -602,7 +602,7 @@ func TestRunOnce_UnidentifiedUnitFallsBackToDirectoryName(t *testing.T) {
 func TestBuildScriptConfig(t *testing.T) {
 	unit := testUnit()
 	root := t.TempDir()
-	cfg, err := buildScriptConfig(unit, *testProduct(), root, nil, "", "", script.HarsubConfig{OriginalSize: "1920x1080", FontName: "Segoe UI", FontSize: 19.4})
+	cfg, err := buildScriptConfig(unit, *testProduct(), root, nil, "", "", script.HarsubConfig{OriginalSize: "1920x1080", FontName: "Segoe UI", FontSize: 19.4}, 50)
 	if err != nil {
 		t.Fatalf("buildScriptConfig() error: %v", err)
 	}
@@ -652,7 +652,7 @@ func TestBuildScriptConfig(t *testing.T) {
 }
 
 func TestBuildScriptConfig_RequiresRoot(t *testing.T) {
-	if _, err := buildScriptConfig(testUnit(), *testProduct(), "", nil, "", "", script.HarsubConfig{OriginalSize: "1920x1080", FontName: "Segoe UI", FontSize: 19.4}); err == nil {
+	if _, err := buildScriptConfig(testUnit(), *testProduct(), "", nil, "", "", script.HarsubConfig{OriginalSize: "1920x1080", FontName: "Segoe UI", FontSize: 19.4}, 50); err == nil {
 		t.Fatal("expected error for empty destination root, got nil")
 	}
 }
@@ -667,7 +667,7 @@ func TestBuildScriptConfig_ExecutorPaths(t *testing.T) {
 		"notifications": "/exec/notifications",
 		"target":        "/exec/target",
 	}
-	cfg, err := buildScriptConfig(unit, *testProduct(), root, execPaths, "", "", script.HarsubConfig{})
+	cfg, err := buildScriptConfig(unit, *testProduct(), root, execPaths, "", "", script.HarsubConfig{}, 50)
 	if err != nil {
 		t.Fatalf("buildScriptConfig() error: %v", err)
 	}
@@ -735,7 +735,7 @@ func TestFindSRT(t *testing.T) {
 func TestBuildScriptConfig_FfmpegBinary(t *testing.T) {
 	unit := testUnit()
 	root := t.TempDir()
-	cfg, err := buildScriptConfig(unit, *testProduct(), root, nil, "", "/opt/bin/ffmpeg", script.HarsubConfig{})
+	cfg, err := buildScriptConfig(unit, *testProduct(), root, nil, "", "/opt/bin/ffmpeg", script.HarsubConfig{}, 50)
 	if err != nil {
 		t.Fatalf("buildScriptConfig() error: %v", err)
 	}
@@ -747,7 +747,7 @@ func TestBuildScriptConfig_FfmpegBinary(t *testing.T) {
 func TestBuildScriptConfig_FfmpegBinaryFallback(t *testing.T) {
 	unit := testUnit()
 	root := t.TempDir()
-	cfg, err := buildScriptConfig(unit, *testProduct(), root, nil, "", "", script.HarsubConfig{OriginalSize: "1920x1080", FontName: "Segoe UI", FontSize: 19.4})
+	cfg, err := buildScriptConfig(unit, *testProduct(), root, nil, "", "", script.HarsubConfig{OriginalSize: "1920x1080", FontName: "Segoe UI", FontSize: 19.4}, 50)
 	if err != nil {
 		t.Fatalf("buildScriptConfig() error: %v", err)
 	}
@@ -761,7 +761,7 @@ func TestBuildScriptConfig_FfmpegBinaryEmpty(t *testing.T) {
 	// The fallback to "ffmpeg" happens in BuildScript, not here.
 	unit := testUnit()
 	root := t.TempDir()
-	cfg, err := buildScriptConfig(unit, *testProduct(), root, nil, "", "", script.HarsubConfig{OriginalSize: "1920x1080", FontName: "Segoe UI", FontSize: 19.4})
+	cfg, err := buildScriptConfig(unit, *testProduct(), root, nil, "", "", script.HarsubConfig{OriginalSize: "1920x1080", FontName: "Segoe UI", FontSize: 19.4}, 50)
 	if err != nil {
 		t.Fatalf("buildScriptConfig() error: %v", err)
 	}

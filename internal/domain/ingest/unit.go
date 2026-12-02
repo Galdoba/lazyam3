@@ -10,8 +10,9 @@ type MediaUnit struct {
 	ID           int64
 	Filenames    []string
 	Streams      map[string]Stream
-	PRTTimestamp string // pipeline-provided timestamp for output file naming (e.g. "261023120000")
-	Synthetic    bool   // true when the candidate names agreed on no product ID
+	Interlace    Interlace // measured fact for the unit's media file (Filenames[0])
+	PRTTimestamp string    // pipeline-provided timestamp for output file naming (e.g. "261023120000")
+	Synthetic    bool      // true when the candidate names agreed on no product ID
 }
 
 func newMediaUnit() MediaUnit {

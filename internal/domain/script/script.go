@@ -42,8 +42,7 @@ func BuildScript(cfg ScriptConfig) (Script, error) {
 	cfg.Predictions = predictions
 
 	// Build video section
-	interlaced := getInterlaced(cfg.Streams)
-	yadif := buildVideoFilter(interlaced)
+	yadif := buildVideoFilter(ShouldDeinterlace(cfg.Interlace, cfg.InterlaceScoreThreshold))
 	hsub := buildHSUB(cfg.HSUBFile, cfg.Env.InProgress, cfg.Harsub)
 
 	// Build audio section — still needs stream indices for filter_complex

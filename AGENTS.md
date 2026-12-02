@@ -13,16 +13,51 @@ Work is tracked as OpenSpec changes. Run `openspec list --json` for active chang
 ## Live Test
 
 `scripts/live_test.sh` — resets the testing ground and runs a full pipeline pass:
-- Wipes all files in `~/workspace/lazyam3/` (files only, keeps directories)
+- Prepares the test ground through `scripts/test_ground.sh`: the executor paths must
+  be directories, then all files in `~/workspace/lazyam3/` are wiped
 - Copies `testdata/synthetic/` → `incoming/`
 - Builds lazyam3 and runs `process --once` (no flags — uses config)
 - Prints all files in the test ground
+- Includes a 1920x1080 field-interlaced source in the pool, so the pass shows one
+  unit the classifier decides as interlaced among the rest it does not
+- Asserts that only that unit's generated script carries the forced filter, renders
+  it, consumes its completion signal, and reads the record back
+- Prints the trail for that file: source, script, filter, render, the combed frame
+  against the deinterlaced frame, and the record
 
 Run before/after any pipeline change to verify end-to-end behavior.
 
-`scripts/live_test_2.sh` — same test ground, but plants an error log beside three of the nine scripts before one `process --once`, then asserts what each store and directory received. Run it for anything that touches error reporting or storage.
+`scripts/gen_interlaced_fixture.sh` — builds the interlaced source of the pool at
+1920x1080 from a moving lavfi test pattern through ffmpeg's `interlace` filter, so
+every frame is built from two different moments. Fixed rate and encoder settings
+keep the measured share stable, so the live tests can assert on it. It skips when
+the analysis binary is missing and leaves an existing fixture in place.
 
-`scripts/full_test.sh` — one gate that runs build, vet, `go test -race -cover ./...`, `golangci-lint run ./...`, then both live tests in order. It reports PASS or FAIL per step and keeps each step's log in a temp directory. Run it before archiving a change.
+
+`scripts/live_test_2.sh` — same test ground, but plants an error log beside three of
+the scripts before one `process --once`, then asserts what each store and directory
+received, including that every executed script lands in the archive as its own file. Run it for anything that touches error reporting or storage.
+
+`scripts/live_test_interlace.sh` — same test ground, on the pool's 1920x1080
+interlaced source and a 1920x1080 control the classifier cannot decide. It asserts
+that the measured unit's script carries the forced filter and the control's does
+not, runs both, consumes the completion signals, asserts the committed record names
+its file with its measured share or with the reason nothing was measured, and
+re-measures both renders so that the filter's effect on the picture is visible.
+Run it for anything that touches the measurement, the filter decision, or the record.
+
+`scripts/test_ground.sh` — shared by the three live runs. It prepares the ground by
+checking that every executor path (`buffer`, `in_progress`, `done`,
+`notifications`, `archive`, `target`) is a directory, creating any that is missing,
+and then wiping the files. lazyam3 never creates the executor directories, so the
+ground must already hold them: a generated script ends by moving itself into
+`archive`, and against a ground where that path is a regular file the move fails
+loudly instead of quietly overwriting one entry that every run shares. Each live run
+asserts that every script it executed lands as its own file inside the archive.
+
+Every live run reports SKIP and exits 0 when the analysis binary is missing, since startup requires it; `full_test.sh` reports such a step as skipped rather than passed.
+
+`scripts/full_test.sh` — one gate that runs build, vet, `go test -race -cover ./...`, `golangci-lint run ./...`, then the fixture generator and the live tests. It reports PASS, SKIP, or FAIL per step and keeps each step's log in a temp directory, echoes each live run whole, and puts the main pool pass last so the test ground still holds the interlaced file's source, script, render, frames, and record when the gate finishes. Run it before archiving a change.
 
 ## Documentation
 

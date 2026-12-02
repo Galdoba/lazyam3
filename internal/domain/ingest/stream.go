@@ -48,7 +48,6 @@ type Stream struct {
 	Height      int
 	FrameRate   Rational
 	PixelFormat string
-	Interlaced  bool
 
 	// Audio
 	ChannelLayout Layout

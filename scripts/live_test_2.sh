@@ -7,8 +7,7 @@ set -euo pipefail
 # one further `lazyam3 process --once` consumes every execution marker at once,
 # so the same cycle commits both errored and clean renders.
 
-TEST_GROUND="$HOME/workspace/lazyam3"
-REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$(dirname "$0")/test_ground.sh"
 SYNTHETIC="$REPO_ROOT/testdata/synthetic"
 BUFFER="$TEST_GROUND/buffer"
 ERR_STORE="$BUFFER/errors.jsonl"
@@ -18,16 +17,16 @@ METADATA="$BUFFER/metadata"
 ERROR_COUNT=3
 PLANTED_MARK="ffmpeg error: simulated decode failure"
 
-fail() { echo "FAIL: $*" >&2; exit 1; }
+if ! command -v ffmpeg >/dev/null; then
+  echo "SKIP: analysis binary missing, the pipeline cannot start without it"
+  exit 0
+fi
 
-# ── 1. wipe files (keep directories) ──────────────────────────────────
-echo "=== wiping test ground ==="
-find "$TEST_GROUND" -type f -delete
-echo "done."
+# ── 1. prepare the ground (executor directories plus their files) ─────
+prepare_test_ground
 
 # ── 2. copy synthetic test data ───────────────────────────────────────
 echo "=== copying synthetic data → incoming ==="
-mkdir -p "$TEST_GROUND/incoming"
 cp -r "$SYNTHETIC/"* "$TEST_GROUND/incoming/"
 echo "done."
 
@@ -59,6 +58,8 @@ for s in "${SCRIPTS[@]}"; do
   in_progress=$(grep -m1 '^IN_PROGRESS="' "$s" | cut -d'"' -f2)
   OUTBASE=$(grep -m1 '^OUTBASE="' "$s" | cut -d'"' -f2)
   TARGET_DIR=$(grep -m1 '^TARGET_DIR="' "$s" | cut -d'"' -f2)
+  ARCHIVE_DIR=$(grep -m1 '^ARCHIVE="' "$s" | cut -d'"' -f2)
+  archived="$ARCHIVE_DIR/$(basename "$s")"
 
   if [ "$idx" -lt "$ERROR_COUNT" ]; then
     mkdir -p "$in_progress"
@@ -76,6 +77,7 @@ for s in "${SCRIPTS[@]}"; do
     clean_target_dirs+=("$TARGET_DIR")
   fi
   bash "$s"
+  [ -f "$archived" ] || fail "executed script did not land in the archive directory: $archived"
   idx=$((idx + 1))
 done
 
@@ -141,6 +143,9 @@ done
   fail "history store must also record the clean renders, got $(wc -l < "$HISTORY") entries"
 
 [ -z "$(find "$TEST_GROUND/notifications" -type f)" ] || fail "notification directory must stay empty"
+
+[ "$(find "$TEST_GROUND/archive" -type f | wc -l)" -eq "${#SCRIPTS[@]}" ] ||
+  fail "archive must hold one entry per executed script, got $(find "$TEST_GROUND/archive" -type f | wc -l) of ${#SCRIPTS[@]}"
 
 [ -f "$STATUS" ] || fail "status file not written: $STATUS"
 

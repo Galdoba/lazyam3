@@ -19,6 +19,14 @@ import (
 	scriptinfra "github.com/Galdoba/lazyam3/internal/infra/script"
 )
 
+// quietAnalyzer reports no measurement, so these tests keep asserting the name
+// and stream chain without a media pass.
+type quietAnalyzer struct{}
+
+func (quietAnalyzer) Analyze(_ context.Context, path string) (ingest.Interlace, error) {
+	return ingest.Interlace{File: path, Reason: "no measurement for the build test"}, nil
+}
+
 // realConfig runs the real ingest + metadata chain on the synthetic fixture
 // and assembles a ScriptConfig rooted at a fresh temp dir. Skips the test when
 // ffprobe, testdata, or metadata are unavailable.
@@ -38,7 +46,7 @@ func realConfig(t *testing.T) (dscript.ScriptConfig, string, string) {
 	}
 
 	// Real ingest (ffprobe on the fixture directory).
-	unit, err := appingest.New(ffprobe, nil).Ingest(srcDir)
+	unit, err := appingest.New(ffprobe, quietAnalyzer{}, nil).Ingest(context.Background(), srcDir)
 	if err != nil {
 		t.Fatalf("Ingest() error: %v", err)
 	}
@@ -98,13 +106,15 @@ func realConfig(t *testing.T) (dscript.ScriptConfig, string, string) {
 	hsubCall := callNames[hsubOrig]
 
 	cfg := dscript.ScriptConfig{
-		Filenames:   unit.Filenames,
-		SRT:         srtCall,
-		HSUBFile:    hsubCall,
-		Streams:     streams,
-		Product:     *prod,
-		Predictions: predictions,
-		CallNames:   callNames,
+		Filenames:               unit.Filenames,
+		SRT:                     srtCall,
+		HSUBFile:                hsubCall,
+		Streams:                 streams,
+		Product:                 *prod,
+		Predictions:             predictions,
+		CallNames:               callNames,
+		Interlace:               unit.Interlace,
+		InterlaceScoreThreshold: 50,
 		Harsub: dscript.HarsubConfig{
 			OriginalSize:    "1920x1080",
 			FontName:        "Segoe UI",

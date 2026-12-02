@@ -36,14 +36,15 @@ type Pipeline struct {
 	hardsubTag string
 	harsub     script.HarsubConfig
 
-	sourceDir      string
-	destination    string
-	execPaths      map[string]string
-	dryRun         bool
-	ffmpegBinary   string
-	pollInterval   time.Duration
-	dormancyPeriod time.Duration
-	events         chan PipelineEvent
+	sourceDir          string
+	destination        string
+	execPaths          map[string]string
+	dryRun             bool
+	ffmpegBinary       string
+	interlaceThreshold float64
+	pollInterval       time.Duration
+	dormancyPeriod     time.Duration
+	events             chan PipelineEvent
 
 	pathBuilder platform.PathBuilder
 
@@ -65,16 +66,17 @@ func NewPipeline(opts Options) *Pipeline {
 		pb = platform.NewPathBuilder(opts.Destination)
 	}
 	return &Pipeline{
-		logger:         opts.Logger,
-		status:         opts.Status,
-		in:             opts.Ingest,
-		md:             opts.Metadata,
-		rd:             opts.Renderer,
-		hardsubTag:     opts.HardsubTag,
-		harsub:         opts.Harsub,
-		ffmpegBinary:   opts.FfmpegBinary,
-		pollInterval:   pollInterval,
-		dormancyPeriod: opts.DormancyPeriod,
+		logger:             opts.Logger,
+		status:             opts.Status,
+		in:                 opts.Ingest,
+		md:                 opts.Metadata,
+		rd:                 opts.Renderer,
+		hardsubTag:         opts.HardsubTag,
+		harsub:             opts.Harsub,
+		ffmpegBinary:       opts.FfmpegBinary,
+		interlaceThreshold: opts.InterlaceScoreThreshold,
+		pollInterval:       pollInterval,
+		dormancyPeriod:     opts.DormancyPeriod,
 
 		sourceDir:   opts.SourceDir,
 		destination: opts.Destination,
@@ -317,7 +319,7 @@ func (p *Pipeline) readErrorSidecar(scriptName, metadataDir string) (string, boo
 // processUnit runs the full chain for one media unit directory.
 func (p *Pipeline) processUnit(ctx context.Context, dir string, initialFiles []string) error {
 	p.logger.Debug("processing", "dir", dir)
-	unit, err := p.in.Ingest(dir)
+	unit, err := p.in.Ingest(ctx, dir)
 	if err != nil {
 		p.emit(EventUnitFailed, 0, err)
 		return err
@@ -344,7 +346,8 @@ func (p *Pipeline) processUnit(ctx context.Context, dir string, initialFiles []s
 		p.emit(EventUnitDone, unit.ID, nil)
 		return nil
 	}
-	cfg, err := buildScriptConfig(unit, *prod, p.destination, p.execPaths, p.hardsubTag, p.ffmpegBinary, p.harsub)
+	deinterlace := script.ShouldDeinterlace(unit.Interlace, p.interlaceThreshold)
+	cfg, err := buildScriptConfig(unit, *prod, p.destination, p.execPaths, p.hardsubTag, p.ffmpegBinary, p.harsub, p.interlaceThreshold)
 	if err != nil {
 		p.emit(EventUnitFailed, unit.ID, err)
 		return err
@@ -384,13 +387,19 @@ func (p *Pipeline) processUnit(ctx context.Context, dir string, initialFiles []s
 			createdFiles = append(createdFiles, pred.Path)
 		}
 		payload := map[string]any{
-			"source_dir":    dir,
-			"unit_id":       unit.ID,
-			"script_name":   scriptName,
-			"product_name":  productName,
-			"created_at":    createdAt,
-			"initial_files": initialFiles,
-			"created_files": createdFiles,
+			"source_dir":          dir,
+			"unit_id":             unit.ID,
+			"script_name":         scriptName,
+			"product_name":        productName,
+			"created_at":          createdAt,
+			"initial_files":       initialFiles,
+			"created_files":       createdFiles,
+			"interlace_file":      unit.Interlace.File,
+			"interlace_score":     unit.Interlace.Score,
+			"interlace_decided":   unit.Interlace.Decided,
+			"interlace_total":     unit.Interlace.Total,
+			"interlace_reason":    unit.Interlace.Reason,
+			"deinterlace_applied": deinterlace,
 		}
 		payloadBytes, err := json.Marshal(payload)
 		if err != nil {

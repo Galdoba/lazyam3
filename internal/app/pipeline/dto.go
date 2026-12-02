@@ -43,16 +43,17 @@ type Options struct {
 	PathBuilder platform.PathBuilder
 
 	// Config
-	SourceDir      string
-	Destination    string
-	DryRun         bool
-	HardsubTag     string              // filename tag marking sidecar subtitles as hardsub (burn-in)
-	Harsub         script.HarsubConfig // hardsub burn-in parameters for the subtitles filter
-	FfmpegBinary   string              // path to ffmpeg binary for generated scripts
-	ExecutorPaths  map[string]string   // executor filesystem paths from config
-	PollInterval   time.Duration       // interval between scan passes; 0 → default
-	DormancyPeriod time.Duration       // sleep after each pass; 0 → disabled (polling)
-	CFG            config.Config
+	SourceDir               string
+	Destination             string
+	DryRun                  bool
+	HardsubTag              string              // filename tag marking sidecar subtitles as hardsub (burn-in)
+	Harsub                  script.HarsubConfig // hardsub burn-in parameters for the subtitles filter
+	FfmpegBinary            string              // path to ffmpeg binary for generated scripts
+	InterlaceScoreThreshold float64             // measured share that fires the deinterlace filter
+	ExecutorPaths           map[string]string   // executor filesystem paths from config
+	PollInterval            time.Duration       // interval between scan passes; 0 → default
+	DormancyPeriod          time.Duration       // sleep after each pass; 0 → disabled (polling)
+	CFG                     config.Config
 }
 
 // PipelineEvent is a signal emitted by the Pipeline during processing.

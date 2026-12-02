@@ -352,7 +352,7 @@ func TestFoundToProduct_EmptyMovie(t *testing.T) {
 }
 
 func TestFoundToProduct_EmptySeason(t *testing.T) {
-	found := &Found{Kind: mdomain.KindSeason, Data: Root{Series: []SeriesItem{SeriesItem{Id: 1, Seasons: []SeasonsItem{}}}}}
+	found := &Found{Kind: mdomain.KindSeason, Data: Root{Series: []SeriesItem{{Id: 1, Seasons: []SeasonsItem{}}}}}
 	prod := FoundToProduct(found)
 	if prod != nil {
 		t.Error("FoundToProduct(empty season) returned non-nil")
@@ -360,7 +360,7 @@ func TestFoundToProduct_EmptySeason(t *testing.T) {
 }
 
 func TestFoundToProduct_EmptyMovieEpisode(t *testing.T) {
-	found := &Found{Kind: mdomain.KindMovieEpisode, Data: Root{Movies: []MoviesItem{MoviesItem{Id: 1, Episodes: []EpisodesItem{}}}}}
+	found := &Found{Kind: mdomain.KindMovieEpisode, Data: Root{Movies: []MoviesItem{{Id: 1, Episodes: []EpisodesItem{}}}}}
 	prod := FoundToProduct(found)
 	if prod != nil {
 		t.Error("FoundToProduct(empty movie episode) returned non-nil")

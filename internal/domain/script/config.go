@@ -40,6 +40,12 @@ type ScriptConfig struct {
 	// FfmpegBinary is the path to the ffmpeg binary used in the generated script.
 	FfmpegBinary string
 
+	// Interlace is the measured fact for the unit's media file, and
+	// InterlaceScoreThreshold is the policy threshold the fact is compared
+	// against. An unmeasured fact decides no filter.
+	Interlace               ingest.Interlace
+	InterlaceScoreThreshold float64
+
 	// Harsub holds hardsub burn-in parameters for the subtitles filter.
 	// Empty values fall back to the built-in defaults.
 	Harsub HarsubConfig

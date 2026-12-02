@@ -402,6 +402,43 @@ func TestScriptGeneration_FfmpegBinary(t *testing.T) {
 	}
 }
 
+func TestScriptGeneration_InterlaceDefaults(t *testing.T) {
+	cfg := defaultCFG()
+	if cfg.ScriptGeneration.InterlaceScoreThreshold != 50.0 {
+		t.Errorf("ScriptGeneration.InterlaceScoreThreshold = %v, want 50", cfg.ScriptGeneration.InterlaceScoreThreshold)
+	}
+	if cfg.ScriptGeneration.InterlaceScanTimeout != 300 {
+		t.Errorf("ScriptGeneration.InterlaceScanTimeout = %v, want 300", cfg.ScriptGeneration.InterlaceScanTimeout)
+	}
+}
+
+func TestScriptGeneration_InterlaceSettingsFromTOML(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("LAZYAM3_CONFIG", "")
+	t.Setenv("LAZYAM3_CONFIG_PATH", "")
+	toml := `[paths.generator]
+input_directory = '/in'
+output_directory = '/out'
+metadata_path = '/meta.json'
+
+[script_generation]
+ffmpeg_binary = '/opt/bin/ffmpeg'
+interlace_score_threshold = 35.5
+interlace_scan_timeout = 120
+`
+	path := writeConfig(t, toml)
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load() error: %v", err)
+	}
+	if cfg.ScriptGeneration.InterlaceScoreThreshold != 35.5 {
+		t.Errorf("ScriptGeneration.InterlaceScoreThreshold = %v, want 35.5", cfg.ScriptGeneration.InterlaceScoreThreshold)
+	}
+	if cfg.ScriptGeneration.InterlaceScanTimeout != 120 {
+		t.Errorf("ScriptGeneration.InterlaceScanTimeout = %v, want 120", cfg.ScriptGeneration.InterlaceScanTimeout)
+	}
+}
+
 func TestScriptGeneration_TOMLNewFormat(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("LAZYAM3_CONFIG", "")

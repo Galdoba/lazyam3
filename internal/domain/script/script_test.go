@@ -403,43 +403,18 @@ func TestBuildTargetDir(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// buildVideoFilter / getInterlaced
+// buildVideoFilter
 // ---------------------------------------------------------------------------
 
 func TestBuildVideoFilter(t *testing.T) {
 	got := buildVideoFilter(true)
 	if got != "yadif," {
-		t.Errorf("buildVideoFilter(true) = %q, want 'yadif,'", got)
+		t.Errorf("buildVideoFilter(true) = %q, want the deinterlace filter", got)
 	}
 
 	got = buildVideoFilter(false)
 	if got != "" {
 		t.Errorf("buildVideoFilter(false) = %q, want empty", got)
-	}
-}
-
-func TestGetInterlaced(t *testing.T) {
-	streams := []ingest.Stream{
-		{Kind: ingest.StreamKindVideo, Index: 0, Interlaced: false},
-	}
-	if getInterlaced(streams) {
-		t.Error("getInterlaced(non-interlaced) = true, want false")
-	}
-
-	streams = []ingest.Stream{
-		{Kind: ingest.StreamKindVideo, Index: 0, Interlaced: false},
-		{Kind: ingest.StreamKindVideo, Index: 1, Interlaced: true},
-	}
-	if !getInterlaced(streams) {
-		t.Error("getInterlaced(has-interlaced) = false, want true")
-	}
-
-	// Non-video interlaced should not count
-	streams = []ingest.Stream{
-		{Kind: ingest.StreamKindSubtitle, Index: 0, Interlaced: true},
-	}
-	if getInterlaced(streams) {
-		t.Error("getInterlaced(subtitle interlaced) = true, want false")
 	}
 }
 
@@ -807,7 +782,7 @@ func TestBuildScript_WithHSUB(t *testing.T) {
 	}
 }
 
-func TestBuildScript_WithInterlaced(t *testing.T) {
+func TestBuildScript_InterlaceDecision(t *testing.T) {
 	prod := metadata.Product{
 		ID:            12254,
 		SeriesTitle:   "Арлисс",
@@ -816,41 +791,75 @@ func TestBuildScript_WithInterlaced(t *testing.T) {
 		EpisodeNumber: ptrInt(6),
 	}
 
-	videoStream := ingest.Stream{Kind: ingest.StreamKindVideo, Index: 0, FileIndex: 0, Interlaced: true}
+	// The stream model carries no declared field order any more, so the
+	// decision can only come from the measurement.
+	videoStream := ingest.Stream{Kind: ingest.StreamKindVideo, Index: 0, FileIndex: 0}
 
 	preds := callname.PredictOutputs(prod, ingest.MediaUnit{
 		ID:           12254,
 		PRTTimestamp: "261023110725",
 	}, "/mnt/ROOT/EDIT", "")
 
-	cfg := ScriptConfig{
-		Filenames:    []string{"12254.mp4"},
-		Streams:      []ingest.Stream{videoStream},
-		Product:      prod,
-		Predictions:  preds,
-		CallNames:    map[string]string{"12254.mp4": "Arliss_s01e06_PRT261023110725.mp4"},
-		NameTag:      "_s01e06",
-		SeasonDir:    "_s01",
-		PRTTimestamp: "261023110725",
-		Env: Environment{
-			Buffer:        "/tmp/lazyam/buffer",
-			InProgress:    "/tmp/lazyam/in_progress",
-			Done:          "/tmp/lazyam/done",
-			Notifications: "/tmp/lazyam/notifications",
-			Archive:       "/tmp/lazyam/done/bash",
-			TargetRoot:    "/mnt/ROOT/EDIT",
-			Priority:      6,
+	tests := []struct {
+		name    string
+		fact    ingest.Interlace
+		wantSet bool
+	}{
+		{
+			name:    "measurement reaches the threshold",
+			fact:    ingest.Interlace{File: "12254.mp4", Score: 60, Decided: 60, Total: 110},
+			wantSet: true,
 		},
-		Destination: "/tmp/lazyam/scripts/test.sh",
+		{
+			name:    "measurement below the threshold",
+			fact:    ingest.Interlace{File: "12254.mp4", Score: 12, Decided: 60, Total: 110},
+			wantSet: false,
+		},
+		{
+			name:    "container declares progressive but the measurement is above the threshold",
+			fact:    ingest.Interlace{File: "12254.mp4", Score: 95, Decided: 100, Total: 110},
+			wantSet: true,
+		},
+		{
+			name:    "unmeasured fact decides no filter",
+			fact:    ingest.Interlace{File: "12254.mp4", Reason: "no report produced"},
+			wantSet: false,
+		},
 	}
 
-	script, err := BuildScript(cfg)
-	if err != nil {
-		t.Fatalf("BuildScript() error = %v", err)
-	}
+	for _, tt := range tests {
+		cfg := ScriptConfig{
+			Filenames:               []string{"12254.mp4"},
+			Streams:                 []ingest.Stream{videoStream},
+			Product:                 prod,
+			Predictions:             preds,
+			CallNames:               map[string]string{"12254.mp4": "Arliss_s01e06_PRT261023110725.mp4"},
+			NameTag:                 "_s01e06",
+			SeasonDir:               "_s01",
+			PRTTimestamp:            "261023110725",
+			Interlace:               tt.fact,
+			InterlaceScoreThreshold: 50,
+			Env: Environment{
+				Buffer:        "/tmp/lazyam/buffer",
+				InProgress:    "/tmp/lazyam/in_progress",
+				Done:          "/tmp/lazyam/done",
+				Notifications: "/tmp/lazyam/notifications",
+				Archive:       "/tmp/lazyam/done/bash",
+				TargetRoot:    "/mnt/ROOT/EDIT",
+				Priority:      6,
+			},
+			Destination: "/tmp/lazyam/scripts/test.sh",
+		}
 
-	if !strings.Contains(script.Content, "yadif") {
-		t.Error("BuildScript() with interlaced video does not contain 'yadif' filter")
+		script, err := BuildScript(cfg)
+		if err != nil {
+			t.Fatalf("BuildScript() error = %v", err)
+		}
+
+		hasFilter := strings.Contains(script.Content, "yadif,")
+		if hasFilter != tt.wantSet {
+			t.Errorf("%s: filter present = %v, want %v", tt.name, hasFilter, tt.wantSet)
+		}
 	}
 }
 
@@ -1013,6 +1022,7 @@ func TestBuildScript_OutputElements(t *testing.T) {
 		{"mkdir target", "mkdir -p"},
 		{"priority", "PRIORITY="},
 		{"archive", "ARCHIVE="},
+		{"archive move targets a directory", `mv "$0" "${ARCHIVE}/"`},
 	}
 
 	for _, chk := range checks {

@@ -58,6 +58,8 @@ status_path    = "/path/to/lazyam3/status.json"    # * файл состояни
 
 [script_generation]
 ffmpeg_binary = "ffmpeg"  # путь к бинарнику ffmpeg (по умолч.: "ffmpeg")
+interlace_score_threshold = 50.0  # процент решённых кадров, при котором применяется деинтерлейс (сравнение включительно)
+interlace_scan_timeout = 300      # секунд, которые разрешены одному проходу анализа
 
 # Правила определения hardsub-субтитров и параметры burn-in.
 [script_generation.hardsub]

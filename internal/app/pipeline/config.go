@@ -26,7 +26,7 @@ const defaultPriority = 6
 // Predictions are computed against the executor's target path so that
 // ffmpeg output paths are accessible to the executor.
 // The script destination is named by OUTBASE extracted from predictions.
-func buildScriptConfig(unit ingest.MediaUnit, prod metadata.Product, root string, executorPaths map[string]string, hardsubTag, ffmpegBinary string, harsub script.HarsubConfig) (script.ScriptConfig, error) {
+func buildScriptConfig(unit ingest.MediaUnit, prod metadata.Product, root string, executorPaths map[string]string, hardsubTag, ffmpegBinary string, harsub script.HarsubConfig, interlaceThreshold float64) (script.ScriptConfig, error) {
 	if root == "" {
 		return script.ScriptConfig{}, fmt.Errorf("pipeline: destination root is required")
 	}
@@ -109,17 +109,19 @@ func buildScriptConfig(unit ingest.MediaUnit, prod metadata.Product, root string
 	metadataDir := path.Join(buffer, "metadata")
 
 	return script.ScriptConfig{
-		Filenames:    unit.Filenames,
-		Streams:      streams,
-		SRT:          srtCall,
-		HSUBFile:     hsubCall,
-		Product:      prod,
-		Predictions:  predictions,
-		CallNames:    callNames,
-		PRTTimestamp: timestamp,
-		FfmpegBinary: ffmpegBinary,
-		Harsub:       harsub,
-		ScriptName:   scriptName,
+		Filenames:               unit.Filenames,
+		Streams:                 streams,
+		SRT:                     srtCall,
+		HSUBFile:                hsubCall,
+		Product:                 prod,
+		Predictions:             predictions,
+		CallNames:               callNames,
+		PRTTimestamp:            timestamp,
+		FfmpegBinary:            ffmpegBinary,
+		Harsub:                  harsub,
+		Interlace:               unit.Interlace,
+		InterlaceScoreThreshold: interlaceThreshold,
+		ScriptName:              scriptName,
 		Env: script.Environment{
 			Buffer:        buffer,
 			InProgress:    inProgress,

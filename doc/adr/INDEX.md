@@ -23,3 +23,4 @@
 | [0019](0019-input-name-grammar-owned-by-ingest.md) | Input Name Grammar Owned By Ingest | accepted | 2026-11-18 | cross-package |
 | [0020](0020-ingest-carries-stream-facts-it-does-not-validate.md) | Ingest Carries Stream Facts It Does Not Validate | accepted | 2026-11-18 | domain |
 | [0021](0021-metadata-carries-product-facts-it-does-not-classify.md) | Metadata Carries Product Facts It Does Not Classify | accepted | 2026-11-18 | domain |
+| [0022](0022-a-failed-measurement-is-a-recorded-fact-not-a-unit-failure.md) | A Failed Measurement Is A Recorded Fact, Not A Unit Failure | accepted | 2026-12-01 | cross-package |

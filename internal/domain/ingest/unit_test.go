@@ -81,8 +81,7 @@ func TestParseStreams(t *testing.T) {
 				"height": 1080,
 				"pix_fmt": "yuv420p",
 				"r_frame_rate": "25/1",
-				"bit_rate": "5000000",
-				"tags": {"field_order": "progressive"}
+				"bit_rate": "5000000"
 			},
 			{
 				"index": 1,
@@ -127,9 +126,6 @@ func TestParseStreams(t *testing.T) {
 	if v.FrameRate.Num != 25 || v.FrameRate.Denom != 1 {
 		t.Errorf("stream[0] frame rate = %d/%d, want 25/1", v.FrameRate.Num, v.FrameRate.Denom)
 	}
-	if v.Interlaced {
-		t.Errorf("stream[0] interlaced = true, want false")
-	}
 	if v.BitRate != 5000000 {
 		t.Errorf("stream[0] bitrate = %d, want 5000000", v.BitRate)
 	}
@@ -160,7 +156,7 @@ func TestParseStreams(t *testing.T) {
 }
 
 func TestNewMediaUnit(t *testing.T) {
-	videoProbe := `{"streams":[{"index":0,"codec_type":"video","codec_name":"h264","width":1920,"height":1080,"pix_fmt":"yuv420p","r_frame_rate":"25/1","bit_rate":"5000000","tags":{"field_order":"progressive"}}]}`
+	videoProbe := `{"streams":[{"index":0,"codec_type":"video","codec_name":"h264","width":1920,"height":1080,"pix_fmt":"yuv420p","r_frame_rate":"25/1","bit_rate":"5000000"}]}`
 	audioProbe := `{"streams":[{"index":0,"codec_type":"audio","codec_name":"aac","sample_rate":"48000","sample_fmt":"fltp","channel_layout":"stereo","bit_rate":"128000","tags":{"language":"eng"}}]}`
 	subProbe := `{"streams":[{"index":0,"codec_type":"subtitle","codec_name":"mov_text","disposition":{"forced":1},"tags":{"language":"rus"}}]}`
 	dataProbe := `{"streams":[{"index":0,"codec_type":"data","codec_name":"none"}]}`
@@ -420,27 +416,6 @@ func TestStreamKind(t *testing.T) {
 			got := streamKind(tt.input)
 			if got != tt.want {
 				t.Errorf("streamKind(%q) = %q, want %q", tt.input, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestDetectInterlaced(t *testing.T) {
-	tests := []struct {
-		name string
-		tag  map[string]string
-		want bool
-	}{
-		{"progressive", map[string]string{"field_order": "progressive"}, false},
-		{"top_field_first", map[string]string{"field_order": "tt"}, true},
-		{"bottom_field_first", map[string]string{"field_order": "bb"}, true},
-		{"no field_order", map[string]string{}, false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := detectInterlaced(StreamJSON{Tags: StreamTags{FieldOrder: tt.tag["field_order"]}})
-			if got != tt.want {
-				t.Errorf("detectInterlaced(%v) = %v, want %v", tt.tag, got, tt.want)
 			}
 		})
 	}

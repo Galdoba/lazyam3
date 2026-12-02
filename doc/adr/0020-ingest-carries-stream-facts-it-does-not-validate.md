@@ -31,6 +31,10 @@ Keeping the `Stream` fields preserves the domain's vocabulary for a media produc
 - A future reader sees `Stream` fields with no current consumer and checks this ADR before treating them as candidates for removal.
 - If media-quality validation is wanted later, it is a feature with a decision about where a suspect unit goes, not a cleanup.
 
+## Note
+
+`Stream.Interlaced` has since left the model, in the interlace-detection change (see ADR 0022). That field was not in the protected list above, so this decision does not cover it; the note records that the vocabulary argument here no longer applies to it. What the field asserted is now measured by a decode pass rather than parsed from probe metadata, and the container's declared field order decides nothing. Measuring is still not validating, so this decision stands.
+
 ## Options
 
 - **Trim `Stream` to the fields consumers read.** Rejected: it narrows the model at the boundary where `callname` and `script` already reach in, and it would strip facts a media product has no obvious reason to lose.
