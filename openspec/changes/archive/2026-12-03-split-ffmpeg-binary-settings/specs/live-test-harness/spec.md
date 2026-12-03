@@ -23,7 +23,3 @@ The harness SHALL use a configuration pinned in the repository that names the ge
 #### Scenario: Run against the pinned config
 - **WHEN** the harness starts on a machine with no user configuration
 - **THEN** the run uses the pinned config and its executor paths land inside the test ground
-
-#### Scenario: Measurement never reaches the hook
-- **WHEN** a pass runs a measurement while the render hook is the script-side setting
-- **THEN** the measurement is taken by the program named by the generator setting, and the hook receives only calls the claim loop announced as renders

@@ -91,7 +91,7 @@ func BuildScript(cfg ScriptConfig) (Script, error) {
 	content = replaceAll(content, "metadata_dir", cfg.Env.MetadataDir)
 	content = replaceAll(content, "copy_from_in_progress", buildCopyFromInProgress(predictions))
 	// Fallback to "ffmpeg" when not configured.
-	ffmpegBinary := cfg.FfmpegBinary
+	ffmpegBinary := cfg.ExternalFfmpegBinary
 	if ffmpegBinary == "" {
 		ffmpegBinary = "ffmpeg"
 	}

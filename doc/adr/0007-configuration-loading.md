@@ -15,7 +15,7 @@ The pipeline requires configuration for paths, ffprobe binary, metadata path, ha
 
 ## Decision
 
-Configuration is loaded via the `appcontext` configmanager package, which reads from a TOML file, environment variables, and built-in defaults. File configuration takes precedence over environment, and environment takes precedence over defaults. The CLI flags override file configuration (e.g. `--source-root`, `--target-root`, `--ffprobe-path`, `--metadata-path`). The loaded configuration is stored in `AppModules.Config` and accessed by commands to assemble the pipeline options. Path resolution uses helper methods like `Paths.GeneratorInput()`, `Paths.GeneratorOutput()`, and `Paths.Executor` to derive the appropriate paths for the generator and executor filesystems.
+Configuration is loaded via the `appcontext` configmanager package, which reads from a TOML file, environment variables, and built-in defaults. File configuration takes precedence over environment, and environment takes precedence over defaults. The CLI flags override file configuration (e.g. `--source-root`, `--target-root`, `--ffprobe-path`, `--ffmpeg-path`, `--metadata-path`), and a flag covers only what the CLI itself consumes, so the command name a generated script carries has none (ADR 0029). The loaded configuration is stored in `AppModules.Config` and accessed by commands to assemble the pipeline options. Path resolution uses helper methods like `Paths.GeneratorInput()`, `Paths.GeneratorOutput()`, and `Paths.Executor` to derive the appropriate paths for the generator and executor filesystems.
 
 ## Rationale
 
@@ -25,6 +25,7 @@ Using the configmanager package provides a consistent, tested mechanism for load
 
 - Configuration is loaded from file, environment, and defaults with file taking precedence.
 - CLI flags override file configuration for paths and binaries.
+- Two settings name the ffmpeg program, one per machine: `paths.generator.ffmpeg_binary` is the program lazyam3 runs itself, and `script_generation.external_ffmpeg_binary` is the name a generated script carries, valid on the machine that executes it.
 - Shared configuration is accessed through `AppModules.Config`, avoiding circular dependencies.
 - Path resolution helpers ensure generator and executor paths are correctly derived.
 

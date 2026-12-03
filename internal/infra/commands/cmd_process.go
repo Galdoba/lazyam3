@@ -12,6 +12,7 @@ import (
 	"github.com/Galdoba/lazyam3/internal/app"
 	"github.com/Galdoba/lazyam3/internal/app/ingest"
 	"github.com/Galdoba/lazyam3/internal/app/pipeline"
+	"github.com/Galdoba/lazyam3/internal/infra/config"
 	"github.com/Galdoba/lazyam3/internal/infra/idet"
 	"github.com/Galdoba/lazyam3/internal/infra/metadata"
 	scriptinfra "github.com/Galdoba/lazyam3/internal/infra/script"
@@ -22,6 +23,7 @@ const (
 	pathIn       = "source-root"
 	pathOut      = "target-root"
 	pathFfprobe  = "ffprobe-path"
+	pathFFmpeg   = "ffmpeg-path"
 	pathMetadata = "metadata-path"
 	pathOnce     = "once"
 	pathDormancy = "dormancy"
@@ -50,6 +52,10 @@ func CMDProcess(modules *app.AppModules) *cli.Command {
 				Usage: "path to ffprobe binary",
 			},
 			&cli.StringFlag{
+				Name:  pathFFmpeg,
+				Usage: "path to the ffmpeg binary lazyam3 runs itself",
+			},
+			&cli.StringFlag{
 				Name:  pathMetadata,
 				Usage: "path to metadata.json",
 			},
@@ -72,12 +78,13 @@ func cmdProcessAction(modules *app.AppModules) cli.ActionFunc {
 		logger := modules.Logger.Group("command")
 		logger.Info("create pipeline")
 
-		ffmpegBinary := nonEmpty(cfg.ScriptGeneration.FfmpegBinary, "ffmpeg")
-		analysisBinaryPath, err := analysisBinary(ffmpegBinary)
+		generatorBinaryName := generatorBinary(c, cfg)
+		analysisBinaryPath, err := analysisBinary(generatorBinaryName)
 		if err != nil {
-			logger.Error("analysis binary not found", "binary", ffmpegBinary)
+			logger.Error("analysis binary not found", "binary", generatorBinaryName)
 			return err
 		}
+		scriptBinaryName := scriptBinary(cfg)
 
 		sourceDir := nonEmpty(c.String(pathIn), cfg.Paths.GeneratorInput())
 		if sourceDir == "" {
@@ -141,7 +148,7 @@ func cmdProcessAction(modules *app.AppModules) cli.ActionFunc {
 			DryRun:                  false,
 			HardsubTag:              cfg.ScriptGeneration.Hardsub.Tag,
 			Harsub:                  pipeline.HardsubRulesToDomain(cfg.ScriptGeneration.Hardsub),
-			FfmpegBinary:            ffmpegBinary,
+			ExternalFfmpegBinary:    scriptBinaryName,
 			InterlaceScoreThreshold: cfg.ScriptGeneration.InterlaceScoreThreshold,
 			ExecutorPaths:           cfg.Paths.Executor,
 			DormancyPeriod:          dormancy,
@@ -183,6 +190,19 @@ func cmdProcessAction(modules *app.AppModules) cli.ActionFunc {
 		}
 		return nil
 	}
+}
+
+// generatorBinary resolves the program lazyam3 runs itself: flag, config field,
+// then default.
+func generatorBinary(c *cli.Command, cfg config.Config) string {
+	return nonEmpty(c.String(pathFFmpeg), cfg.Paths.GeneratorFFmpeg(), "ffmpeg")
+}
+
+// scriptBinary is the command name a generated script carries. It is taken
+// verbatim from its own setting, because it is valid on the machine that
+// executes the script rather than on the machine that generates it.
+func scriptBinary(cfg config.Config) string {
+	return cfg.ScriptGeneration.ExternalFfmpegBinary
 }
 
 // analysisBinary resolves the binary the idet pass runs, so a systemic

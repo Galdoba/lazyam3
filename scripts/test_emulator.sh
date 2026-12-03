@@ -10,9 +10,13 @@ export TEST_GROUND
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-if ! command -v ffmpeg >/dev/null; then
+# The wrapper calls the decoder named by the pinned generator setting, so the skip
+# names that setting rather than assuming a name.
+generator_binary=$(pinned_value "paths.generator" "ffmpeg_binary")
+[ -n "$generator_binary" ] || fail "the pinned config names no generator binary: $CONFIG"
+if ! command -v "$generator_binary" >/dev/null; then
   rm -rf "$TEST_GROUND"
-  echo "SKIP: analysis binary missing, the wrapper cannot be exercised without it"
+  echo "SKIP: generator binary missing, the wrapper cannot call a real decoder without it: $generator_binary"
   exit 0
 fi
 
@@ -28,7 +32,7 @@ corrupted_fixture "$INCOMING/broken.mp4"
 
 echo "--- wrapper failure contract ---"
 
-if HARNESS_HANDLER=claim-loop "$EMULATOR/ffmpeg.sh" -hide_banner -loglevel error -y \
+if "$EMULATOR/ffmpeg.sh" -hide_banner -loglevel error -y \
   -i "$INCOMING/broken.mp4" "$RUNTIME/broken_out.mp4" >/dev/null 2>&1; then
   pass "a failing render exits zero so the script chain survives"
 else
@@ -39,16 +43,7 @@ grep -q 'Invalid NAL unit size' "$INCOMING/broken.mp4.#err" ||
   fail "the error log does not carry the decoder's own words: $INCOMING/broken.mp4.#err"
 pass "the error log sits beside the input path and carries the decoder's words"
 
-rm -f "$INCOMING/broken.mp4.#err"
-if HARNESS_HANDLER= "$EMULATOR/ffmpeg.sh" -hide_banner -loglevel error -y \
-  -i "$INCOMING/broken.mp4" "$RUNTIME/no_handler_out.mp4" >/dev/null 2>&1; then
-  fail "a render outside the handler contract must still report its failure"
-fi
-[ ! -e "$INCOMING/broken.mp4.#err" ] ||
-  fail "a call outside the handler contract wrote a sidecar into the source directory"
-pass "without the handler the wrapper passes the failure through and writes no sidecar"
-
-if HARNESS_HANDLER=claim-loop "$EMULATOR/ffmpeg.sh" -hide_banner -loglevel error -y \
+if "$EMULATOR/ffmpeg.sh" -hide_banner -loglevel error -y \
   -i "$INCOMING/clean.mp4" "$RUNTIME/clean_out.mp4" >/dev/null 2>&1; then
   pass "a healthy render is unchanged from production form"
 else

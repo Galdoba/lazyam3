@@ -61,6 +61,42 @@ func TestDefaultConfig_FfprobeBinary(t *testing.T) {
 	}
 }
 
+func TestDefaultConfig_GeneratorFFmpegBinary(t *testing.T) {
+	cfg := defaultCFG()
+	if cfg.Paths.GeneratorFFmpeg() != "ffmpeg" {
+		t.Errorf("Paths.GeneratorFFmpeg() = %q, want %q", cfg.Paths.GeneratorFFmpeg(), "ffmpeg")
+	}
+}
+
+func TestLoad_GeneratorAndScriptBinariesDecodeSeparately(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("LAZYAM3_CONFIG", "")
+	t.Setenv("LAZYAM3_CONFIG_PATH", "")
+	toml := `[paths.generator]
+input_directory = '/in'
+output_directory = '/out'
+metadata_path = '/meta.json'
+ffmpeg_binary = '/opt/bin/ffmpeg'
+
+[script_generation]
+external_ffmpeg_binary = '/opt/bin/render-ffmpeg'
+`
+	path := writeConfig(t, toml)
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load() error: %v", err)
+	}
+	if cfg.Paths.GeneratorFFmpeg() != "/opt/bin/ffmpeg" {
+		t.Errorf("Paths.GeneratorFFmpeg() = %q, want %q", cfg.Paths.GeneratorFFmpeg(), "/opt/bin/ffmpeg")
+	}
+	if cfg.ScriptGeneration.ExternalFfmpegBinary != "/opt/bin/render-ffmpeg" {
+		t.Errorf("ScriptGeneration.ExternalFfmpegBinary = %q, want %q", cfg.ScriptGeneration.ExternalFfmpegBinary, "/opt/bin/render-ffmpeg")
+	}
+	if cfg.Paths.GeneratorFFmpeg() == cfg.ScriptGeneration.ExternalFfmpegBinary {
+		t.Error("generator and script settings decoded to the same value")
+	}
+}
+
 func TestDefaultConfig_LoggerPath(t *testing.T) {
 	cfg := defaultCFG()
 	if cfg.Logger.Path != "/path/to/lazyam3/lazyam3.log" {
@@ -395,10 +431,10 @@ path = '/home/user/lazyam3/storage.json'
 	}
 }
 
-func TestScriptGeneration_FfmpegBinary(t *testing.T) {
+func TestScriptGeneration_ExternalFfmpegBinary(t *testing.T) {
 	cfg := defaultCFG()
-	if cfg.ScriptGeneration.FfmpegBinary != "ffmpeg" {
-		t.Errorf("ScriptGeneration.FfmpegBinary = %q, want %q", cfg.ScriptGeneration.FfmpegBinary, "ffmpeg")
+	if cfg.ScriptGeneration.ExternalFfmpegBinary != "ffmpeg" {
+		t.Errorf("ScriptGeneration.ExternalFfmpegBinary = %q, want %q", cfg.ScriptGeneration.ExternalFfmpegBinary, "ffmpeg")
 	}
 }
 
@@ -422,7 +458,7 @@ output_directory = '/out'
 metadata_path = '/meta.json'
 
 [script_generation]
-ffmpeg_binary = '/opt/bin/ffmpeg'
+external_ffmpeg_binary = '/opt/bin/ffmpeg'
 interlace_score_threshold = 35.5
 interlace_scan_timeout = 120
 `
@@ -449,7 +485,7 @@ output_directory = '/out'
 metadata_path = '/meta.json'
 
 [script_generation]
-ffmpeg_binary = '/opt/bin/ffmpeg'
+external_ffmpeg_binary = '/opt/bin/ffmpeg'
 
 [script_generation.hardsub]
 tag = 'NewFormatTag'
@@ -462,8 +498,8 @@ tag = 'NewFormatTag'
 	if cfg.ScriptGeneration.Hardsub.Tag != "NewFormatTag" {
 		t.Errorf("ScriptGeneration.Hardsub.Tag = %q, want %q", cfg.ScriptGeneration.Hardsub.Tag, "NewFormatTag")
 	}
-	if cfg.ScriptGeneration.FfmpegBinary != "/opt/bin/ffmpeg" {
-		t.Errorf("ScriptGeneration.FfmpegBinary = %q, want %q", cfg.ScriptGeneration.FfmpegBinary, "/opt/bin/ffmpeg")
+	if cfg.ScriptGeneration.ExternalFfmpegBinary != "/opt/bin/ffmpeg" {
+		t.Errorf("ScriptGeneration.ExternalFfmpegBinary = %q, want %q", cfg.ScriptGeneration.ExternalFfmpegBinary, "/opt/bin/ffmpeg")
 	}
 }
 
@@ -472,8 +508,8 @@ func TestScriptGeneration_DefaultConfig(t *testing.T) {
 	if cfg.ScriptGeneration.Hardsub.Tag == "" {
 		t.Error("ScriptGeneration.Hardsub.Tag should be non-empty")
 	}
-	if cfg.ScriptGeneration.FfmpegBinary == "" {
-		t.Error("ScriptGeneration.FfmpegBinary should be non-empty")
+	if cfg.ScriptGeneration.ExternalFfmpegBinary == "" {
+		t.Error("ScriptGeneration.ExternalFfmpegBinary should be non-empty")
 	}
 }
 

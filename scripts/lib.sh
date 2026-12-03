@@ -21,6 +21,30 @@ pinned_ground() {
   dirname "$input"
 }
 
+# pinned_value reads one key from a section of the pinned config, so a run names
+# the program the config names rather than assuming one.
+pinned_value() {
+  local section="$1" key="$2"
+  awk -v section="[$section]" -v key="$key" '
+    /^[[:space:]]*\[/ {
+      line = $0
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", line)
+      current = line
+      next
+    }
+    current == section {
+      line = $0
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", line)
+      if (line ~ "^" key "[[:space:]]*=") {
+        sub("^[[:space:]]*" key "[[:space:]]*=[[:space:]]*\"", "", line)
+        sub(/".*$/, "", line)
+        print line
+        exit
+      }
+    }
+  ' "$CONFIG"
+}
+
 TEST_GROUND="${TEST_GROUND:-$(pinned_ground)}"
 
 INCOMING="$TEST_GROUND/incoming"

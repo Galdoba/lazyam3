@@ -97,15 +97,20 @@ The system SHALL log a failed analysis as a warning naming the file and the reas
 - **AND** nothing is logged at error level for that file
 
 ### Requirement: The analysis binary is checked at startup
-The system SHALL resolve the analysis binary at startup and fail startup when it cannot be found, so a systemic misconfiguration is reported once as an error rather than once per file.
+The system SHALL resolve at startup the binary named by the setting that serves the generator itself, and fail startup when it cannot be found, so a systemic misconfiguration is reported once as an error rather than once per file. The command name a generated script carries comes from a separate setting and SHALL NOT be resolved or checked at startup, because it is valid on the machine that executes the script rather than on the machine that generates it.
 
 #### Scenario: Binary missing at startup
-- **WHEN** the configured analysis binary cannot be found at startup
+- **WHEN** the configured generator binary cannot be found at startup
 - **THEN** startup fails with an error naming the binary
 
 #### Scenario: Binary found at startup
-- **WHEN** the configured analysis binary is found
+- **WHEN** the configured generator binary is found
 - **THEN** startup succeeds, and a later per-file failure is logged as a warning
+
+#### Scenario: Script name valid only on the executing machine
+- **WHEN** the script setting names a program that is absent on the generating machine
+- **THEN** startup succeeds without searching for that name
+- **AND** the generated script carries the configured value unchanged
 
 ### Requirement: A measurement is not kept between runs
 The system SHALL NOT keep measurement results between runs. The same content encountered again SHALL be analyzed again, in the same process or after a restart.
@@ -114,3 +119,11 @@ The system SHALL NOT keep measurement results between runs. The same content enc
 - **WHEN** two units hold the same media content in one pass
 - **THEN** each unit's measurement comes from its own analysis run
 - **AND** no kept result is reused
+
+### Requirement: The measurement runs on the generator's own binary
+The measurement pass SHALL run on the binary named by the setting that serves the generator itself, which MAY be a different program than the command name a generated script carries. Neither setting implies the other.
+
+#### Scenario: The two settings name different programs
+- **WHEN** the generator setting and the script setting name different programs
+- **THEN** the measurement comes from the generator setting
+- **AND** the generated script carries the name from the script setting

@@ -37,8 +37,9 @@ type ScriptConfig struct {
 	// Environment paths (filled from app config)
 	Env Environment
 
-	// FfmpegBinary is the path to the ffmpeg binary used in the generated script.
-	FfmpegBinary string
+	// ExternalFfmpegBinary is the command name a generated script calls, written
+	// as configured and never resolved against the generating machine.
+	ExternalFfmpegBinary string
 
 	// Interlace is the measured fact for the unit's media file, and
 	// InterlaceScoreThreshold is the policy threshold the fact is compared

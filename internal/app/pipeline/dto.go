@@ -48,7 +48,7 @@ type Options struct {
 	DryRun                  bool
 	HardsubTag              string              // filename tag marking sidecar subtitles as hardsub (burn-in)
 	Harsub                  script.HarsubConfig // hardsub burn-in parameters for the subtitles filter
-	FfmpegBinary            string              // path to ffmpeg binary for generated scripts
+	ExternalFfmpegBinary    string              // command name a generated script calls
 	InterlaceScoreThreshold float64             // measured share that fires the deinterlace filter
 	ExecutorPaths           map[string]string   // executor filesystem paths from config
 	PollInterval            time.Duration       // interval between scan passes; 0 → default

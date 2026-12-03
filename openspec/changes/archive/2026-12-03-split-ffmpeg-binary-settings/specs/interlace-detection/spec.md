@@ -27,8 +27,3 @@ The measurement pass SHALL run on the binary named by the setting that serves th
 - **WHEN** the generator setting and the script setting name different programs
 - **THEN** the measurement comes from the generator setting
 - **AND** the generated script carries the name from the script setting
-
-#### Scenario: A render tool that cannot measure
-- **WHEN** the script setting names a build that renders but reports only into its own log, while the generator setting names a build that reports
-- **THEN** the measurement is taken from the generator setting and the decision follows it
-- **AND** the unit is processed rather than failed

@@ -20,6 +20,7 @@ input_directory  = "/path/to/lazyam3/incoming"    # * каталог входя�
 output_directory = "/path/to/lazyam3/output"      # * каталог выходных скриптов
 metadata_path    = "/path/to/lazyam3/metadata.json"  # * путь к JSON-каталогу метаданных
 ffprobe_binary   = "ffprobe"                      # путь к бинарнику ffprobe (по умолч.: "ffprobe")
+ffmpeg_binary    = "ffmpeg"                       # бинарник, который запускает сам lazyam3; имя действительно на машине генератора (по умолч.: "ffmpeg")
 
 # Пути, встроенные в генерируемые скрипты для исполнителя.
 [paths.executor]
@@ -57,7 +58,7 @@ status_path    = "/path/to/lazyam3/status.json"    # * файл состояни
 # ──────────────────────────────────────────────
 
 [script_generation]
-ffmpeg_binary = "ffmpeg"  # путь к бинарнику ffmpeg (по умолч.: "ffmpeg")
+external_ffmpeg_binary = "ffmpeg"  # команда, которую записывают в генерируемые скрипты; имя действительно на машине исполнителя, а не генератора (по умолч.: "ffmpeg")
 interlace_score_threshold = 50.0  # процент решённых кадров, при котором применяется деинтерлейс (сравнение включительно)
 interlace_scan_timeout = 300      # секунд, которые разрешены одному проходу анализа
 

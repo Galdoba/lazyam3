@@ -13,8 +13,12 @@ The harness SHALL have one entry script that prepares the test ground, builds th
 - **THEN** the ground is prepared and the program is built exactly once for the whole run
 
 #### Scenario: Analysis binary missing
-- **WHEN** the analysis binary is absent at infrastructure check
+- **WHEN** the binary named by the generator setting of the pinned config is absent at infrastructure check
 - **THEN** the harness reports SKIP and exits zero without running any scenario
+
+#### Scenario: Generator setting read from the pinned config
+- **WHEN** the infrastructure check runs
+- **THEN** it reads the generator binary name and the render hook name from the pinned config instead of assuming either one
 
 ### Requirement: Scenario shape
 A scenario SHALL consist of a generator, an optional in-run program, and a checker. Adding a scenario SHALL NOT duplicate run mechanics, and the orchestrator SHALL discover scenarios by naming convention.
@@ -71,7 +75,7 @@ After every generated script has executed and every completion signal has been c
 - **THEN** history, error store, archive, and markers are unchanged from the previous pass
 
 ### Requirement: Pinned test configuration
-The harness SHALL use a configuration pinned in the repository whose render-binary hook points at the emulator and whose executor paths point at the test ground.
+The harness SHALL use a configuration pinned in the repository that names the generator's own binary and the render hook as two separate settings, and whose executor paths point at the test ground. The render hook SHALL NOT be the program the measurement pass runs.
 
 #### Scenario: Run against the pinned config
 - **WHEN** the harness starts on a machine with no user configuration

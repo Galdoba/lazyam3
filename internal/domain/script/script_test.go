@@ -1741,7 +1741,7 @@ func TestBuildScript_ReadyFile_DirectoryMatch(t *testing.T) {
 	}
 }
 
-func TestBuildScript_FfmpegBinary(t *testing.T) {
+func TestBuildScript_ExternalFfmpegBinary(t *testing.T) {
 	prod := metadata.Product{
 		ID:            900,
 		SeriesTitle:   "FfmpegTest",
@@ -1760,15 +1760,15 @@ func TestBuildScript_FfmpegBinary(t *testing.T) {
 
 	// Custom ffmpeg path
 	cfg := ScriptConfig{
-		Filenames:    []string{"900.mp4"},
-		Streams:      []ingest.Stream{videoStream},
-		Product:      prod,
-		Predictions:  preds,
-		CallNames:    map[string]string{"900.mp4": callName},
-		NameTag:      "_s01e01",
-		SeasonDir:    "_s01",
-		PRTTimestamp: "261023110725",
-		FfmpegBinary: "/opt/bin/ffmpeg-nvenc",
+		Filenames:            []string{"900.mp4"},
+		Streams:              []ingest.Stream{videoStream},
+		Product:              prod,
+		Predictions:          preds,
+		CallNames:            map[string]string{"900.mp4": callName},
+		NameTag:              "_s01e01",
+		SeasonDir:            "_s01",
+		PRTTimestamp:         "261023110725",
+		ExternalFfmpegBinary: "/opt/bin/ffmpeg-nvenc",
 		Env: Environment{
 			Buffer:        "/tmp/lazyam/buffer",
 			InProgress:    "/tmp/lazyam/in_progress",
@@ -1787,11 +1787,11 @@ func TestBuildScript_FfmpegBinary(t *testing.T) {
 	}
 
 	if !strings.Contains(script.Content, "/opt/bin/ffmpeg-nvenc") {
-		t.Error("BuildScript() with custom FfmpegBinary should contain custom path")
+		t.Error("BuildScript() with custom ExternalFfmpegBinary should contain custom path")
 	}
 }
 
-func TestBuildScript_FfmpegBinaryFallback(t *testing.T) {
+func TestBuildScript_ExternalFfmpegBinaryFallback(t *testing.T) {
 	prod := metadata.Product{
 		ID:            950,
 		SeriesTitle:   "FfmpegFallback",
@@ -1810,15 +1810,15 @@ func TestBuildScript_FfmpegBinaryFallback(t *testing.T) {
 
 	// Empty ffmpeg binary — should fallback to "ffmpeg"
 	cfg := ScriptConfig{
-		Filenames:    []string{"950.mp4"},
-		Streams:      []ingest.Stream{videoStream},
-		Product:      prod,
-		Predictions:  preds,
-		CallNames:    map[string]string{"950.mp4": callName},
-		NameTag:      "_s01e01",
-		SeasonDir:    "_s01",
-		PRTTimestamp: "261023110725",
-		FfmpegBinary: "",
+		Filenames:            []string{"950.mp4"},
+		Streams:              []ingest.Stream{videoStream},
+		Product:              prod,
+		Predictions:          preds,
+		CallNames:            map[string]string{"950.mp4": callName},
+		NameTag:              "_s01e01",
+		SeasonDir:            "_s01",
+		PRTTimestamp:         "261023110725",
+		ExternalFfmpegBinary: "",
 		Env: Environment{
 			Buffer:        "/tmp/lazyam/buffer",
 			InProgress:    "/tmp/lazyam/in_progress",
@@ -1837,7 +1837,7 @@ func TestBuildScript_FfmpegBinaryFallback(t *testing.T) {
 	}
 
 	if !strings.Contains(script.Content, "ffmpeg") {
-		t.Error("BuildScript() with empty FfmpegBinary should fallback to 'ffmpeg'")
+		t.Error("BuildScript() with empty ExternalFfmpegBinary should fallback to 'ffmpeg'")
 	}
 
 	// No unresolved placeholders

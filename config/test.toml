@@ -12,6 +12,7 @@
     output_directory = "/home/galdoba/workspace/lazyam3/buffer"
     metadata_path = "/home/galdoba/workspace/lazyam3/metadata.json"
     ffprobe_binary = "ffprobe"
+    ffmpeg_binary = "ffmpeg"  # the program the generator itself runs for the measurement pass
   [paths.executor]
     buffer = "/home/galdoba/workspace/lazyam3/buffer"
     in_progress = "/home/galdoba/workspace/lazyam3/in_progress"
@@ -26,7 +27,7 @@
   status_path = "/home/galdoba/workspace/lazyam3/buffer/status.json"
 
 [script_generation]
-  ffmpeg_binary = "/home/galdoba/go/src/github.com/Galdoba/lazyam3/scripts/emulator/ffmpeg.sh"
+  external_ffmpeg_binary = "/home/galdoba/go/src/github.com/Galdoba/lazyam3/scripts/emulator/ffmpeg.sh"  # the command a generated script calls, which is the render hook
   interlace_score_threshold = 50.0
   interlace_scan_timeout = 300
 

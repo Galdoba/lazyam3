@@ -8,16 +8,14 @@ set -uo pipefail
 # zero so the script's own post-render chain survives: the sidecar copy, the
 # ready marker, the move of the source to done, and its own move to archive.
 #
-# The error log is written only for a run taken as a render, which is a run the
-# claim loop announced through HARNESS_HANDLER. The program's own idet pass calls
-# this same binary as a plain measurement, and the handler contract does not
-# cover that call: writing there leaves a sidecar inside the source directory,
-# and the pass that commits a unit skips a source directory that still holds a
-# file, so the unit is never committed.
+# Every call here is a render: the measurement pass runs on the generator's own
+# binary named by the pinned config, so this hook no longer receives it and no
+# longer needs the announcement that separated the two roles.
 
 source "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 
-REAL_FFMPEG="${HARNESS_REAL_FFMPEG:-ffmpeg}"
+REAL_FFMPEG="${HARNESS_REAL_FFMPEG:-$(pinned_value "paths.generator" "ffmpeg_binary")}"
+[ -n "$REAL_FFMPEG" ] || fail "the pinned config names no generator binary: $CONFIG"
 
 input=""
 previous=""
@@ -37,7 +35,7 @@ if [ "$status" -eq 0 ]; then
   exit 0
 fi
 
-if [ -z "$HANDLER" ] || [ -z "$input" ]; then
+if [ -z "$input" ]; then
   exit "$status"
 fi
 

@@ -732,31 +732,31 @@ func TestFindSRT(t *testing.T) {
 	}
 }
 
-func TestBuildScriptConfig_FfmpegBinary(t *testing.T) {
+func TestBuildScriptConfig_ExternalFfmpegBinary(t *testing.T) {
 	unit := testUnit()
 	root := t.TempDir()
 	cfg, err := buildScriptConfig(unit, *testProduct(), root, nil, "", "/opt/bin/ffmpeg", script.HarsubConfig{}, 50)
 	if err != nil {
 		t.Fatalf("buildScriptConfig() error: %v", err)
 	}
-	if cfg.FfmpegBinary != "/opt/bin/ffmpeg" {
-		t.Errorf("FfmpegBinary = %q, want /opt/bin/ffmpeg", cfg.FfmpegBinary)
+	if cfg.ExternalFfmpegBinary != "/opt/bin/ffmpeg" {
+		t.Errorf("ExternalFfmpegBinary = %q, want /opt/bin/ffmpeg", cfg.ExternalFfmpegBinary)
 	}
 }
 
-func TestBuildScriptConfig_FfmpegBinaryFallback(t *testing.T) {
+func TestBuildScriptConfig_ExternalFfmpegBinaryFallback(t *testing.T) {
 	unit := testUnit()
 	root := t.TempDir()
 	cfg, err := buildScriptConfig(unit, *testProduct(), root, nil, "", "", script.HarsubConfig{OriginalSize: "1920x1080", FontName: "Segoe UI", FontSize: 19.4}, 50)
 	if err != nil {
 		t.Fatalf("buildScriptConfig() error: %v", err)
 	}
-	if cfg.FfmpegBinary != "" {
-		t.Errorf("FfmpegBinary = %q, want empty (fallback handled in BuildScript)", cfg.FfmpegBinary)
+	if cfg.ExternalFfmpegBinary != "" {
+		t.Errorf("ExternalFfmpegBinary = %q, want empty (fallback handled in BuildScript)", cfg.ExternalFfmpegBinary)
 	}
 }
 
-func TestBuildScriptConfig_FfmpegBinaryEmpty(t *testing.T) {
+func TestBuildScriptConfig_ExternalFfmpegBinaryEmpty(t *testing.T) {
 	// Empty ffmpeg binary should still produce a valid config.
 	// The fallback to "ffmpeg" happens in BuildScript, not here.
 	unit := testUnit()
@@ -765,8 +765,8 @@ func TestBuildScriptConfig_FfmpegBinaryEmpty(t *testing.T) {
 	if err != nil {
 		t.Fatalf("buildScriptConfig() error: %v", err)
 	}
-	if cfg.FfmpegBinary != "" {
-		t.Errorf("FfmpegBinary = %q, want empty", cfg.FfmpegBinary)
+	if cfg.ExternalFfmpegBinary != "" {
+		t.Errorf("ExternalFfmpegBinary = %q, want empty", cfg.ExternalFfmpegBinary)
 	}
 	// But BuildScript should still produce valid output with fallback.
 	script, err := script.BuildScript(cfg)
@@ -774,7 +774,7 @@ func TestBuildScriptConfig_FfmpegBinaryEmpty(t *testing.T) {
 		t.Fatalf("BuildScript() error: %v", err)
 	}
 	if !strings.Contains(script.Content, "ffmpeg") {
-		t.Error("BuildScript() with empty FfmpegBinary should fallback to 'ffmpeg'")
+		t.Error("BuildScript() with empty ExternalFfmpegBinary should fallback to 'ffmpeg'")
 	}
 }
 

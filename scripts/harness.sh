@@ -29,11 +29,18 @@ section "building lazyam3 once"
 go build -o "$BIN" "$REPO_ROOT/cmd/lazyam3"
 
 section "infrastructure check"
-if ! command -v ffmpeg >/dev/null; then
-  echo "SKIP: analysis binary missing, the pipeline cannot start without it"
+# The check names what it checks, so both program names come from the pinned
+# config rather than from an assumption. Only the generator side is looked up
+# here: the name a script carries is valid on the machine that executes it.
+generator_binary=$(pinned_value "paths.generator" "ffmpeg_binary")
+render_hook=$(pinned_value "script_generation" "external_ffmpeg_binary")
+[ -n "$generator_binary" ] || fail "the pinned config names no generator binary: $CONFIG"
+[ -n "$render_hook" ] || fail "the pinned config names no render hook: $CONFIG"
+if ! command -v "$generator_binary" >/dev/null; then
+  echo "SKIP: generator binary missing, the pipeline cannot start without it: $generator_binary"
   exit 0
 fi
-[ -x "$EMULATOR/ffmpeg.sh" ] || fail "the render hook is not executable: $EMULATOR/ffmpeg.sh"
+[ -x "$render_hook" ] || fail "the render hook is not executable: $render_hook"
 
 section "generators"
 for generator in "$SCENARIOS"/*.gen.sh; do

@@ -36,15 +36,15 @@ type Pipeline struct {
 	hardsubTag string
 	harsub     script.HarsubConfig
 
-	sourceDir          string
-	destination        string
-	execPaths          map[string]string
-	dryRun             bool
-	ffmpegBinary       string
-	interlaceThreshold float64
-	pollInterval       time.Duration
-	dormancyPeriod     time.Duration
-	events             chan PipelineEvent
+	sourceDir            string
+	destination          string
+	execPaths            map[string]string
+	dryRun               bool
+	externalFfmpegBinary string
+	interlaceThreshold   float64
+	pollInterval         time.Duration
+	dormancyPeriod       time.Duration
+	events               chan PipelineEvent
 
 	pathBuilder platform.PathBuilder
 
@@ -66,17 +66,17 @@ func NewPipeline(opts Options) *Pipeline {
 		pb = platform.NewPathBuilder(opts.Destination)
 	}
 	return &Pipeline{
-		logger:             opts.Logger,
-		status:             opts.Status,
-		in:                 opts.Ingest,
-		md:                 opts.Metadata,
-		rd:                 opts.Renderer,
-		hardsubTag:         opts.HardsubTag,
-		harsub:             opts.Harsub,
-		ffmpegBinary:       opts.FfmpegBinary,
-		interlaceThreshold: opts.InterlaceScoreThreshold,
-		pollInterval:       pollInterval,
-		dormancyPeriod:     opts.DormancyPeriod,
+		logger:               opts.Logger,
+		status:               opts.Status,
+		in:                   opts.Ingest,
+		md:                   opts.Metadata,
+		rd:                   opts.Renderer,
+		hardsubTag:           opts.HardsubTag,
+		harsub:               opts.Harsub,
+		externalFfmpegBinary: opts.ExternalFfmpegBinary,
+		interlaceThreshold:   opts.InterlaceScoreThreshold,
+		pollInterval:         pollInterval,
+		dormancyPeriod:       opts.DormancyPeriod,
 
 		sourceDir:   opts.SourceDir,
 		destination: opts.Destination,
@@ -347,7 +347,7 @@ func (p *Pipeline) processUnit(ctx context.Context, dir string, initialFiles []s
 		return nil
 	}
 	deinterlace := script.ShouldDeinterlace(unit.Interlace, p.interlaceThreshold)
-	cfg, err := buildScriptConfig(unit, *prod, p.destination, p.execPaths, p.hardsubTag, p.ffmpegBinary, p.harsub, p.interlaceThreshold)
+	cfg, err := buildScriptConfig(unit, *prod, p.destination, p.execPaths, p.hardsubTag, p.externalFfmpegBinary, p.harsub, p.interlaceThreshold)
 	if err != nil {
 		p.emit(EventUnitFailed, unit.ID, err)
 		return err

@@ -53,7 +53,7 @@ type Config struct {
 // ScriptGeneration holds all script-generation settings.
 type ScriptGeneration struct {
 	Hardsub                 HardsubRules `toml:"hardsub"`
-	FfmpegBinary            string       `toml:"ffmpeg_binary,omitempty"`
+	ExternalFfmpegBinary    string       `toml:"external_ffmpeg_binary,omitempty"`
 	InterlaceScoreThreshold float64      `toml:"interlace_score_threshold"` // percent of decided frames that fires the deinterlace filter
 	InterlaceScanTimeout    int          `toml:"interlace_scan_timeout"`    // seconds one analysis pass may run
 }
@@ -105,6 +105,7 @@ type GeneratorPaths struct {
 	OutputDirectory string `toml:"output_directory"`
 	MetadataPath    string `toml:"metadata_path"`
 	FfprobeBinary   string `toml:"ffprobe_binary,omitempty"`
+	FfmpegBinary    string `toml:"ffmpeg_binary,omitempty"`
 }
 
 // Paths holds application directory paths, split into generator and executor
@@ -126,6 +127,9 @@ func (p Paths) GeneratorMetadata() string { return p.Generator.MetadataPath }
 
 // GeneratorFFprobe returns the ffprobe binary path.
 func (p Paths) GeneratorFFprobe() string { return p.Generator.FfprobeBinary }
+
+// GeneratorFFmpeg returns the binary lazyam3 runs itself.
+func (p Paths) GeneratorFFmpeg() string { return p.Generator.FfmpegBinary }
 
 // ExecutorPath returns an executor path by key.
 func (p Paths) ExecutorPath(key string) string { return p.Executor[key] }
@@ -150,6 +154,7 @@ func defaultCFG() Config {
 				OutputDirectory: "/path/to/lazyam3/output",
 				MetadataPath:    "/path/to/lazyam3/metadata.json",
 				FfprobeBinary:   "ffprobe",
+				FfmpegBinary:    "ffmpeg",
 			},
 			// Executor defaults mirror buildScriptConfig fallbacks for
 			// root = Generator.OutputDirectory — keep them in sync.
@@ -201,7 +206,7 @@ func defaultCFG() Config {
 				MarginV:         20,
 				Encoding:        1,
 			},
-			FfmpegBinary:            "ffmpeg",
+			ExternalFfmpegBinary:    "ffmpeg",
 			InterlaceScoreThreshold: 50.0,
 			InterlaceScanTimeout:    300,
 		},
