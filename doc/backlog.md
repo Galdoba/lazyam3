@@ -49,3 +49,29 @@ Splitting them means two settings, the binary the pass runs and the binary the s
 calls, each with its own default, plus a requirement saying which of the two is checked
 at startup. Left out of the scan fix on purpose, so the fix stayed a one-line change to
 how the output is read.
+
+## Testing improvements
+
+Carried out of the `main-explicit-root` verification (2026-12-03): the entrypoint
+capability is verified live, not by tests, because the only test in
+`internal/infra/commands` asserts the shape of the graph. Candidates for the next changes:
+
+- **Exit-code mapping test.** The shell's mapping (plain failure 1, success 0,
+  exit-coder keeps its code — proven live with a usage error exiting 3) is testable
+  today: `run()` in `cmd/lazyam3` is already a plain function, the package has
+  `[no test files]`. A fake graph returning a chosen error is enough.
+- **Reporting-before-release test.** Order `Action -> ExitErrHandler -> After` cannot be
+  asserted without a fake container, so it waits for the bag to become an interface
+  (the deferred next change). Then the same fake can cover both reporters: the logger
+  when it exists, the error writer when it does not.
+- **Signal scenario.** Handler registration and `defer stop()` are verified live only.
+  A test needs a seam (a context passed in rather than built from signals); worth adding
+  only if a second consumer of the signal-to-context path appears.
+- **Narrow "Acquisition fails halfway".** In the current two-phase design `Init` cannot
+  fail after the logger opens — the logger is created last — so the scenario is
+  unreachable externally. Either narrow the requirement to "release closes only what was
+  acquired" (what `Shutdown` actually guarantees) or revisit it when the resolver design
+  from the Open Questions lands.
+- **Coverage of `internal/infra/commands`** is 25.3% — only the structural test runs.
+  Expected for now; it should grow as the package gains behavior, starting with the
+  graph-shape assertions `root_test.go` already makes.

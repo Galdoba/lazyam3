@@ -22,7 +22,7 @@ The entrypoint SHALL obtain the command graph by calling a function and run it w
 
 #### Scenario: A failure is reported without reading a field
 - **WHEN** a run fails before the program logger exists
-- **THEN** the failure is reported through the command graph's error writer, not through a field of the container
+- **THEN** the failure is reported through the command graph's error writer, and the shell reads no field of the container to report it
 
 #### Scenario: The shell is unaffected by the shape of the container
 - **WHEN** the container gains or loses a field
