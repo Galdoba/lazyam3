@@ -30,3 +30,4 @@
 | [0026](0026-the-emulator-is-the-render-hook-not-a-faked-executor.md) | The Emulator Is The Render Hook, Not A Faked Executor | accepted | 2026-12-03 | testing |
 | [0027](0027-committed-fixtures-carry-facts-generated-files-carry-conditions.md) | Committed Fixtures Carry Facts, Generated Files Carry Conditions | accepted | 2026-12-03 | testing |
 | [0028](0028-a-shared-fixed-ground-needs-an-atomic-lock-and-a-put-down-on-every-exit.md) | A Shared Fixed Ground Needs An Atomic Lock And A Put-Down On Every Exit | accepted | 2026-12-03 | testing |
+| [0029](0029-flags-cover-only-what-lazyam3-consumes.md) | Flags Cover Only What Lazyam3 Consumes | accepted | 2026-12-03 | architectural |
